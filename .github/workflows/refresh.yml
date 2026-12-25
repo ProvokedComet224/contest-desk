@@ -2,11 +2,18 @@
 # whatever is new or changed, checks every fact against the station's own text, rebuilds
 # site/board.json and site/calendar.ics, commits them with data/, and deploys the site.
 #
-# Three jobs, each with only the permissions it needs:
+# Four jobs, each with only the permissions it needs:
 #   collect   reads the stations and runs the extractor. It cannot write to the repository.
 #   publish   checks the extractor's files, builds, tests, commits and updates the one
 #             "Contest desk: needs review" issue. Plain rules only.
 #   deploy    tests again and publishes site/ to GitHub Pages (pages.yml).
+#   alarm     if any of those failed, opens the one "Contest desk: the daily update failed"
+#             issue, and closes it again after the next run that works.
+#
+# Every run that finishes makes a commit, even on a day when no contest changed: the time
+# of the run is written into data/last-run.json and the last-checked time into
+# site/board.json. That keeps the desk from calling its board out of date, and it is the
+# repository activity that keeps GitHub from switching this schedule off after 60 days.
 #
 # With no CLAUDE_CODE_OAUTH_TOKEN secret, or if the extractor fails, the run still
 # finishes: titles, links and status update, and details that could not be read are
@@ -225,7 +232,12 @@ jobs:
       # review, its text is replaced when the list changes, and it is closed when the list
       # is empty. When the list is the same as yesterday nothing is touched, so nobody is
       # notified twice about the same thing.
+      #
+      # By now the new board is committed. If GitHub's issue service has a bad moment, the
+      # deploy below must still go ahead, so a failure here is shown as a warning and the
+      # issue is brought up to date by the next run.
       - name: Update the needs-review issue
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -271,3 +283,41 @@ jobs:
     uses: ./.github/workflows/pages.yml
     with:
       ref: ${{ needs.publish.outputs.sha }}
+
+  # A run that fails publishes nothing: the desk keeps its last good board. GitHub emails
+  # whoever last changed the schedule, and this job also says so in the repository itself:
+  # one issue, found by its exact title, opened the first time a run fails, given one more
+  # line for each failure after that, and closed by the next run that works.
+  alarm:
+    name: Report a failed update
+    needs: [collect, publish, deploy]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or close the failed-update issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          # A run that was stopped by hand has not failed, and has not worked either.
+          WORKED: ${{ needs.publish.result == 'success' && (needs.deploy.result == 'success' || needs.deploy.result == 'skipped') }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          TITLE: "Contest desk: the daily update failed"
+        run: |
+          number="$(gh issue list --state open --limit 500 --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | sort_by(.number) | last | select(. != null) | .number")"
+          if [ "$FAILED" = "true" ]; then
+            body="The daily update did not finish, so the desk is still showing its last good board. The run that failed: $RUN_URL"
+            if [ -z "$number" ]; then
+              gh issue create --title "$TITLE" --body "$body"
+            else
+              gh issue comment "$number" --body "$body"
+            fi
+          elif [ "$WORKED" = "true" ] && [ -n "$number" ]; then
+            gh issue close "$number" --comment "The daily update ran again without a failure: $RUN_URL"
+          else
+            echo "Nothing to report."
+          fi

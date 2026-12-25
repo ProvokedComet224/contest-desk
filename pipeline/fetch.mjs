@@ -13,15 +13,17 @@
 //
 // About the rules PDFs: the stations' edge turns away automated readers for everything
 // except the API (a plain 403). So a PDF is asked for once per station per run, and the
-// first refusal ends the asking for that station. A rules file that was read before, from
-// the same address, is carried over as it was. `npm run pipeline -- rules` (see run.mjs)
-// reads a PDF you downloaded yourself.
+// first refusal ends the asking for that station. The refusal is remembered in
+// data/last-run.json (`rulesRefused`, the day it happened), and the station is not asked
+// for a PDF again until ASK_AGAIN_DAYS later: one request a week, not one a day. A rules
+// file that was read before, from the same address, is carried over as it was.
+// `npm run pipeline -- rules` (see run.mjs) reads a PDF you downloaded yourself.
 
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { pacificParts } from "../site/js/time.js";
+import { addDays, daysBetween, isYmd, pacificParts } from "../site/js/time.js";
 import { fileKey, paths, readJson } from "./config.mjs";
 import { allowedUrl } from "./http.mjs";
 import { decodeEntities, htmlToText } from "./text.mjs";
@@ -30,6 +32,7 @@ export const ENDED_MARK = "category-expired-contests";
 export const PER_PAGE = 100;
 export const MAX_PAGES = 3;
 export const MAX_CURRENT = 25; // more than this running at once means the list was misread
+export const ASK_AGAIN_DAYS = 7; // after a station refuses a rules PDF, the days before it is asked for one again
 const FIELDS = "id,date,modified,slug,status,type,link,title,excerpt,content,class_list";
 
 export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -100,7 +103,7 @@ export function pageText(item) {
   return `${lines.join("\n")}\n`;
 }
 
-async function readStation(station, { client, pdfToText, previous, today, log }) {
+async function readStation(station, { client, pdfToText, previous, today, log, refusedOn = null }) {
   const items = [];
   for (let page = 1; page <= MAX_PAGES; page += 1) {
     const url = `${station.site}/wp-json/wp/v2/contest?per_page=${PER_PAGE}&page=${page}&_fields=${FIELDS}`;
@@ -115,7 +118,11 @@ async function readStation(station, { client, pdfToText, previous, today, log })
 
   const files = new Map(); // file name -> contents
   const notes = [];
-  let refused = false; // set once the station turns a PDF request away
+  // The day this station last refused a rules PDF, if that was under ASK_AGAIN_DAYS ago.
+  // A day that is missing, malformed or in the future is no reason to stay away.
+  let rulesRefused = isYmd(refusedOn) && daysBetween(refusedOn, today) >= 0 && daysBetween(refusedOn, today) < ASK_AGAIN_DAYS ? refusedOn : null;
+  let refused = rulesRefused !== null; // also set once the station turns a PDF request away on this run
+  let said = false;
   const slugs = [];
   for (const item of current) {
     const key = fileKey(item.slug);
@@ -131,8 +138,14 @@ async function readStation(station, { client, pdfToText, previous, today, log })
           bytes = (await client.get(rulesUrl, { accept: "application/pdf" })).bytes;
         } catch (error) {
           refused = true;
-          notes.push(`rules PDF not read (${error.message}); not asking this station for another PDF today`);
+          // Only a plain "no" is remembered. A timeout or a server error is asked again tomorrow.
+          const no = error.status === 401 || error.status === 403;
+          if (no) rulesRefused = today;
+          notes.push(`rules PDF not read (${error.message}); not asking this station for another PDF ${no ? `before ${addDays(today, ASK_AGAIN_DAYS)}` : "today"}`);
         }
+      } else if (rulesRefused !== null && rulesRefused !== today && !said) {
+        said = true;
+        notes.push(`rules PDF not asked for: this station refused one on ${rulesRefused}, and is not asked again before ${addDays(rulesRefused, ASK_AGAIN_DAYS)}`);
       }
       if (bytes) {
         rules = { url: rulesUrl, sha256: sha256(bytes), bytes: bytes.length, pages: null, read: today };
@@ -171,7 +184,7 @@ async function readStation(station, { client, pdfToText, previous, today, log })
     slugs.push(item.slug);
   }
   files.set("index.json", `${JSON.stringify({ source: `${station.site}/wp-json/wp/v2/contest`, current: slugs, ended }, null, 2)}\n`);
-  return { files, notes, contests: slugs.length };
+  return { files, notes, contests: slugs.length, rulesRefused };
 }
 
 /** Read one saved contest back from data/raw/. Returns null when it is not there. */
@@ -202,7 +215,7 @@ export async function fetchAll({ root, overlay, client, pdfToText, now = new Dat
     const dir = join(where.raw, station.id);
     const before = last.stations?.[station.id] ?? {};
     try {
-      const result = await readStation(station, { client, pdfToText, today, log, previous: (key) => readRawByKey(dir, key) });
+      const result = await readStation(station, { client, pdfToText, today, log, refusedOn: before.rulesRefused ?? null, previous: (key) => readRawByKey(dir, key) });
       // Write the station's files beside the old ones, then swap, so a crash never leaves half a station.
       const fresh = `${dir}.new`;
       rmSync(fresh, { recursive: true, force: true });
@@ -210,11 +223,11 @@ export async function fetchAll({ root, overlay, client, pdfToText, now = new Dat
       for (const [name, contents] of result.files) writeFileSync(join(fresh, name), contents);
       rmSync(dir, { recursive: true, force: true });
       renameSync(fresh, dir);
-      stations[station.id] = { ok: true, checked: ran, contests: result.contests, notes: result.notes };
+      stations[station.id] = { ok: true, checked: ran, contests: result.contests, notes: result.notes, rulesRefused: result.rulesRefused };
     } catch (error) {
       log(`  ${station.name} could not be read: ${error.message}`);
       stale.push(station.id);
-      stations[station.id] = { ok: false, checked: before.checked ?? null, contests: before.contests ?? 0, error: String(error.message).slice(0, 300) };
+      stations[station.id] = { ok: false, checked: before.checked ?? null, contests: before.contests ?? 0, error: String(error.message).slice(0, 300), rulesRefused: before.rulesRefused ?? null };
     }
   }
   const run = { ran, checked: stale.length ? last.checked ?? null : ran, stale, stations };

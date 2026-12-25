@@ -24,7 +24,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { pacificParts } from "../site/js/time.js";
+import { addDays, pacificParts } from "../site/js/time.js";
 import { agenda, contestStatus, liveNow, nextUp, sayDays, sayTimes } from "../site/js/windows.js";
 import { checkBoard, formatBoard } from "../pipeline/board.mjs";
 import { buildBoard, buildRun, reviewText } from "../pipeline/build.mjs";
@@ -465,6 +465,228 @@ test("`checked` moves forward when all three stations are read", async (t) => {
   assert.deepEqual(run.stale, []);
   assert.equal(run.checked, "2026-12-26T09:30:00-08:00");
   assert.equal(pacificIso(new Date("2027-07-01T19:00:30Z")), "2027-07-01T12:00:30-07:00", "summer time carries its own offset");
+});
+
+// ---- the daily run, where data/raw/ is never there ------------------------------
+// data/raw/ is not kept in the repository. The daily run starts from a fresh checkout, so
+// a station that fails there has no saved text to fall back on: all that is left of it is
+// the board as last published and the records in data/contests/.
+
+/** A workspace as the daily run finds it: the published board, the records, no data/raw/. */
+function dailyWorkspace(t) {
+  const root = workspace(t);
+  rmSync(join(root, "data/raw"), { recursive: true });
+  writeFileSync(join(root, "site/board.json"), formatBoard(seeded));
+  return root;
+}
+const records = (root) => readdirSync(join(root, "data/contests")).sort();
+const ALL_HOSTS = { "now100fm.com": "now", "kncifm.com": "knci", "mix96sac.com": "mix" };
+
+test("on the daily run, a station that fails keeps what was published for it, and its checked records", async (t) => {
+  const outages = [["kncifm.com"], ["now100fm.com"], ["mix96sac.com"], ["now100fm.com", "kncifm.com"], Object.keys(ALL_HOSTS)];
+  for (const down of outages) {
+    for (const failure of [403, 500, new Error("getaddrinfo ENOTFOUND"), "<!doctype html><title>Just a moment...</title>", "[{\"id\": 1,", []]) {
+      const root = dailyWorkspace(t);
+      const before = readJson(join(root, "data/last-run.json")).checked;
+      const kept = records(root);
+      const { run } = await fetchInto(root, stations({ api: Object.fromEntries(down.map((host) => [host, failure])) }));
+      const stale = Object.entries(ALL_HOSTS).filter(([host]) => down.includes(host)).map(([, id]) => id);
+      assert.deepEqual(run.stale, stale);
+      assert.equal(run.checked, before, "the board is not marked as freshly checked");
+      for (const id of stale) assert.ok(!existsSync(join(root, "data/raw", id)), "there is no saved text for a station that failed");
+
+      const label = `${down.join(" and ")} answering ${JSON.stringify(failure instanceof Error ? failure.message : failure).slice(0, 30)}`;
+      assert.deepEqual(diffRun({ root, overlay: loadOverlay(root), log: quiet }), [], `${label}: nothing is listed for reading`);
+      validateRun({ root, overlay: loadOverlay(root), log: quiet });
+      const { board, review } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+      assert.deepEqual(board.contests, seeded.contests, `${label}: every contest is still there, exactly as published`);
+      assert.deepEqual(board.windows, seeded.windows, `${label}: and every window`);
+      assert.deepEqual(board.stale, stale);
+      assert.equal(board.checked, before);
+      assert.deepEqual(records(root), kept, `${label}: no checked record is cleared away`);
+      for (const id of stale) assert.ok(review.some((item) => item.about === `${loadOverlay(root).stations[id].name} could not be read`), "and the review list says which station");
+      // Built again from what was just written, the board is the same: the tests the
+      // daily run makes after the build compare the two.
+      assert.equal(formatBoard(buildBoard({ root, overlay: loadOverlay(root) }).board), readFileSync(join(root, "site/board.json"), "utf8"));
+    }
+  }
+});
+
+test("on the daily run, the stations that did answer still update while another is held over", async (t) => {
+  const root = dailyWorkspace(t);
+  // Mix 96 ends its movie contest and Now 100.5 starts a new one, on a day KNCI cannot be read.
+  const ended = apiWith("mix96sac.com", "mix-movie-club", (item) => { item.class_list.push("category-expired-contests"); });
+  const started = apiWith("now100fm.com", "win-tickets-to-see-conan-gray", revive);
+  await fetchInto(root, stations({ api: { "kncifm.com": 403, "mix96sac.com": ended, "now100fm.com": started } }));
+  assert.deepEqual(diffRun({ root, overlay: loadOverlay(root), log: quiet }).map((p) => [p.station, p.slug, p.reason]), [["now", "win-tickets-to-see-conan-gray", "new"]]);
+  validateRun({ root, overlay: loadOverlay(root), log: quiet });
+  const { board } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+  assert.deepEqual(board.contests.map((c) => c.id), ["cash", "hb5", "imax-now", "knci-minute", "knci-imax", "now-win-tickets-to-see-conan-gray"]);
+  for (const id of ["knci-minute", "knci-imax"]) assert.deepEqual(board.contests.find((c) => c.id === id), seeded.contests.find((c) => c.id === id), `${id} is as it was published`);
+  // The joint contest is read from Now 100.5, which answered. KNCI's name for it stays on the card.
+  assert.deepEqual(board.contests[0].names, seeded.contests[0].names);
+  assert.equal(board.contests[0].confirmed, true);
+  assert.equal(board.contests.at(-1).confirmed, false, "the new one has no details and is unconfirmed");
+  assert.ok(!existsSync(recordFile(root, "mix", "mix-movie-club")), "the contest that ended is cleared away");
+  assert.ok(existsSync(recordFile(root, "knci", "kncis-movie-crew")), "KNCI's records are not");
+
+  // The next day KNCI answers again, and says one of its contests has ended.
+  const gone = apiWith("kncifm.com", "kncis-movie-crew", (item) => { item.class_list.push("category-expired-contests"); });
+  rmSync(join(root, "data/raw"), { recursive: true });
+  const { run } = await fetchInto(root, stations({ api: { "kncifm.com": gone, "mix96sac.com": ended, "now100fm.com": started } }), new Date("2026-12-27T09:00:00-08:00"));
+  assert.equal(run.checked, "2026-12-27T09:00:00-08:00");
+  diffRun({ root, overlay: loadOverlay(root), log: quiet });
+  const next = buildRun({ root, overlay: loadOverlay(root), log: quiet }).board;
+  assert.deepEqual(next.contests.map((c) => c.id), ["cash", "hb5", "imax-now", "knci-minute", "now-win-tickets-to-see-conan-gray"]);
+  assert.deepEqual(next.stale, []);
+  assert.ok(next.contests.find((c) => c.id === "knci-minute").confirmed, "what was held over is confirmed again from its record");
+  assert.ok(!existsSync(recordFile(root, "knci", "kncis-movie-crew")));
+});
+
+test("a station that failed is never listed as read, and its records stay even with no board to hold over", async (t) => {
+  const root = dailyWorkspace(t);
+  rmSync(join(root, "site/board.json"));
+  const kept = records(root);
+  await fetchInto(root, stations({ api: Object.fromEntries(Object.keys(ALL_HOSTS).map((host) => [host, 403])) }));
+  diffRun({ root, overlay: loadOverlay(root), log: quiet });
+  const { board } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+  assert.deepEqual(board.stale, ["now", "knci", "mix"], "the page is told that none of the three could be checked");
+  assert.deepEqual(board.contests.map((c) => c.id), ["hb5"], "with nothing published to hold over, only the pinned entry is left");
+  assert.deepEqual(records(root), kept, "and the checked records wait for the stations to come back");
+});
+
+// ---- a day with nothing new still leaves a mark -------------------------------------
+
+test("every run changes a tracked file, so the daily commit is made and the last-checked time moves", async (t) => {
+  // refresh.yml commits and deploys only when `git add -A site/board.json site/calendar.ics data`
+  // stages something. These are the files it stages, read after two runs a day apart.
+  const root = dailyWorkspace(t);
+  const tracked = () => ({ board: readFileSync(join(root, "site/board.json"), "utf8"), run: readFileSync(join(root, "data/last-run.json"), "utf8") });
+  const day = async (now, world = stations()) => {
+    rmSync(join(root, "data/raw"), { recursive: true, force: true }); // each run is a fresh checkout
+    await fetchInto(root, world, new Date(now));
+    diffRun({ root, overlay: loadOverlay(root), log: quiet });
+    validateRun({ root, overlay: loadOverlay(root), log: quiet });
+    return buildRun({ root, overlay: loadOverlay(root), log: quiet }).board;
+  };
+  const first = await day("2026-12-26T13:17:00Z");
+  const one = tracked();
+  const second = await day("2026-12-27T13:17:00Z");
+  const two = tracked();
+  assert.deepEqual({ ...second, checked: null }, { ...first, checked: null }, "nothing on the board changed");
+  assert.equal(second.checked, "2026-12-27T05:17:00-08:00");
+  assert.notEqual(two.board, one.board, "site/board.json carries the new last-checked time");
+  assert.notEqual(two.run, one.run, "and so does data/last-run.json");
+
+  // A day when a station cannot be read: the board's own text may not change at all, but
+  // the run is still recorded, so there is still a commit and the schedule stays alive.
+  const third = await day("2026-12-28T13:17:00Z", stations({ api: { "mix96sac.com": 500 } }));
+  const three = tracked();
+  assert.equal(third.checked, second.checked, "the last-checked time holds");
+  assert.deepEqual(third.stale, ["mix"]);
+  assert.notEqual(three.run, two.run);
+  assert.equal(readJson(join(root, "data/last-run.json")).ran, "2026-12-28T05:17:00-08:00");
+
+  const workflow = readFileSync(join(ROOT, ".github/workflows/refresh.yml"), "utf8");
+  assert.match(workflow, /git add -A site\/board\.json site\/calendar\.ics data\n/, "the commit step stages the board, the feed and data/");
+});
+
+test("the daily workflow checks before it commits, never runs two at once, and reports a failure", () => {
+  const refresh = readFileSync(join(ROOT, ".github/workflows/refresh.yml"), "utf8");
+  const inOrder = (text, needles) => {
+    const places = needles.map((needle) => {
+      assert.ok(text.includes(needle), `the workflow has: ${needle}`);
+      return text.indexOf(needle);
+    });
+    assert.deepEqual(places, [...places].sort((a, b) => a - b), `in this order: ${needles.join(" | ")}`);
+  };
+  // Every day, and one run at a time: a second run waits, and a run is never cut off half way.
+  assert.match(refresh, /\n    - cron: "17 13 \* \* \*"\n/);
+  assert.match(refresh, /\nconcurrency:\n  group: refresh\n  cancel-in-progress: false\n/);
+  // A board that fails a check or a test is never committed, and so never deployed.
+  inOrder(refresh, ["run: node pipeline/run.mjs validate", "run: node pipeline/run.mjs build", "run: npm run calendar", "run: npm test", "run: npm run test:tz", "git commit -m", "git push origin HEAD:main"]);
+  assert.match(refresh, /\n  deploy:\n    name: Deploy\n    needs: publish\n    if: needs\.publish\.outputs\.changed == 'true'\n/);
+  assert.match(refresh, /\n      ref: \$\{\{ needs\.publish\.outputs\.sha \}\}\n/, "what is deployed is the commit that was tested");
+  // With no extraction secret, the extraction is skipped and the run carries on.
+  assert.match(refresh, /if: steps\.diff\.outputs\.pending != '0' && env\.HAS_TOKEN == 'true'\n/);
+  assert.match(refresh, /\n        if: steps\.prompt\.outcome == 'success'\n        continue-on-error: true\n/);
+  // Once the board is committed, a fault in the issue step cannot hold back the deploy.
+  assert.match(refresh, /\n      - name: Update the needs-review issue\n        continue-on-error: true\n/);
+  // A failed run is reported in the repository, whichever job failed.
+  assert.match(refresh, /\n  alarm:\n    name: Report a failed update\n    needs: \[collect, publish, deploy\]\n    if: always\(\) && github\.ref == 'refs\/heads\/main'\n/);
+  assert.match(refresh, /FAILED: \$\{\{ contains\(needs\.\*\.result, 'failure'\) \}\}/);
+  // Only the publish job may write to the repository.
+  assert.equal(refresh.match(/contents: write/g).length, 1);
+  assert.match(refresh, /\npermissions: \{\}\n/);
+
+  const pages = readFileSync(join(ROOT, ".github/workflows/pages.yml"), "utf8");
+  inOrder(pages, ["run: npm test", "run: npm run test:tz", "uses: actions/upload-pages-artifact@", "uses: actions/deploy-pages@"]);
+  // Both install exactly what the lock file names, on the Node version the README names.
+  for (const text of [refresh, pages]) {
+    assert.ok(!/npm install/.test(text) && /run: npm ci --omit=dev\n/.test(text));
+    assert.deepEqual([...new Set(text.match(/node-version: \S+/g))], ["node-version: 24"]);
+  }
+});
+
+// ---- the rules PDFs: a refusal is remembered ----------------------------------------
+
+test("a station that refuses a rules PDF is not asked for one again for seven days", async (t) => {
+  const root = workspace(t);
+  const pdfCalls = (world) => world.calls.filter((call) => call.url.endsWith(".pdf")).length;
+  const day = async (now, world = stations()) => {
+    const { run } = await fetchInto(root, world, new Date(now));
+    return { run, asked: pdfCalls(world) };
+  };
+  const first = await day("2026-12-26T05:17:00-08:00");
+  assert.equal(first.asked, 3, "one request per station on the first day");
+  for (const id of ["now", "knci", "mix"]) assert.equal(first.run.stations[id].rulesRefused, "2026-12-26", "and the refusal is written down");
+  assert.equal(readJson(join(root, "data/last-run.json")).stations.knci.rulesRefused, "2026-12-26");
+
+  for (const date of ["2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"]) {
+    const next = await day(`${date}T05:17:00-08:00`);
+    assert.equal(next.asked, 0, `${date}: no rules PDF is asked for`);
+    assert.deepEqual(next.run.stale, []);
+    assert.equal(next.run.stations.now.rulesRefused, "2026-12-26", "the day of the refusal is carried, not moved");
+    assert.match(next.run.stations.now.notes.join(" "), /refused one on 2026-12-26, and is not asked again before 2027-01-02/);
+    assert.deepEqual(diffRun({ root, overlay: loadOverlay(root), log: quiet }), [], "and nothing looks changed");
+  }
+  // The memory survives the other stages, which rewrite data/last-run.json.
+  validateRun({ root, overlay: loadOverlay(root), log: quiet });
+  buildRun({ root, overlay: loadOverlay(root), log: quiet });
+  assert.equal(readJson(join(root, "data/last-run.json")).stations.mix.rulesRefused, "2026-12-26");
+  // A day when the station itself cannot be read does not lose it either.
+  const down = await day("2027-01-01T12:00:00-08:00", stations({ api: { "mix96sac.com": 500 } }));
+  assert.equal(down.run.stations.mix.rulesRefused, "2026-12-26");
+
+  const week = await day("2027-01-02T05:17:00-08:00");
+  assert.equal(week.asked, 3, "seven days on, each station is asked once more");
+  assert.equal(week.run.stations.now.rulesRefused, "2027-01-02");
+  assert.equal((await day("2027-01-03T05:17:00-08:00")).asked, 0);
+});
+
+test("only a plain refusal is remembered: a rules PDF that is read, or a server fault, is not", async (t) => {
+  const root = workspace(t);
+  const pdf = new Uint8Array(fixture("rules-made-up.pdf"));
+  // Now 100.5 hands its PDF over, KNCI's server errs, Mix 96 refuses.
+  const world = () => stations({ pdf: (url) => (url.includes("now100fm.com") ? pdf : url.includes("kncifm.com") ? 503 : 403) });
+  const first = world();
+  const { run } = await fetchInto(root, first, new Date("2026-12-26T05:17:00-08:00"));
+  assert.equal(run.stations.now.rulesRefused, null);
+  assert.equal(run.stations.knci.rulesRefused, null, "a server error is not a refusal");
+  assert.equal(run.stations.mix.rulesRefused, "2026-12-26");
+  const second = world();
+  await fetchInto(root, second, new Date("2026-12-27T05:17:00-08:00"));
+  const asked = (host) => second.calls.filter((call) => call.url.endsWith(".pdf") && call.url.includes(host)).length;
+  assert.ok(asked("now100fm.com") >= 1, "a station that answers is still asked");
+  assert.ok(asked("kncifm.com") >= 1, "and so is one whose server failed");
+  assert.equal(asked("mix96sac.com"), 0, "the one that refused is left alone");
+  // A date in data/last-run.json that makes no sense does not keep the pipeline away for ever.
+  const run2 = readJson(join(root, "data/last-run.json"));
+  run2.stations.mix.rulesRefused = "2031-01-01";
+  writeFileSync(join(root, "data/last-run.json"), JSON.stringify(run2));
+  const third = world();
+  await fetchInto(root, third, new Date("2026-12-28T05:17:00-08:00"));
+  assert.equal(third.calls.filter((call) => call.url.endsWith(".pdf") && call.url.includes("mix96sac.com")).length, 1);
 });
 
 // ---- the validator -------------------------------------------------------------
@@ -1362,6 +1584,101 @@ test("a contest that ends leaves the board, and its record is cleared away", asy
   assert.deepEqual(board.contests.map((c) => c.id), ["cash", "hb5", "imax-now", "knci-minute", "mix-imax"]);
   assert.ok(!existsSync(recordFile(root, "knci", "kncis-movie-crew")));
   assert.ok(existsSync(recordFile(root, "knci", "win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now")));
+});
+
+test("when every contest has ended, the board is still a whole board with nothing running on it", async (t) => {
+  const root = dailyWorkspace(t);
+  const allEnded = (host) => {
+    const items = fixtureJson(`api-${host}.json`);
+    for (const item of items) if (!item.class_list.includes("category-expired-contests")) item.class_list.push("category-expired-contests");
+    return items;
+  };
+  const { run } = await fetchInto(root, stations({ api: Object.fromEntries(Object.keys(ALL_HOSTS).map((host) => [host, allEnded(host)])) }));
+  assert.deepEqual(run.stale, [], "a station with nothing running was still read");
+  assert.equal(run.checked, "2026-12-26T09:00:00-08:00");
+  assert.deepEqual(diffRun({ root, overlay: loadOverlay(root), log: quiet }), []);
+  validateRun({ root, overlay: loadOverlay(root), log: quiet });
+  const { board, review } = buildRun({ root, overlay: loadOverlay(root), log: quiet }); // throws if the last gate refuses it
+  assert.deepEqual(board.contests.map((c) => c.id), ["hb5"], "only the pinned entry, which is unconfirmed");
+  assert.ok(board.contests.every((c) => !c.confirmed) && board.windows.every((w) => !w.confirmed));
+  assert.deepEqual(board.phones, seeded.phones, "the numbers to call are still there");
+  assert.deepEqual(board.stale, []);
+  assert.deepEqual(review, []);
+  assert.deepEqual(records(root), [], "and every record is cleared away");
+  const now = pacificParts(new Date("2027-01-12T16:00:00Z")); // 8 AM on what was a cash contest morning
+  assert.deepEqual(liveNow(board.windows, now), []);
+  assert.equal(nextUp(board.windows, now), null);
+  assert.deepEqual(agenda(board, now.ymd, 7).days, []);
+  assert.deepEqual(JSON.parse(readFileSync(join(root, "site/board.json"), "utf8")), board);
+});
+
+test("through the year: the run builds on any date, and nothing that has ended is shown as running", async (t) => {
+  // The build reads no clock: the only date it takes is the moment of the fetch. So the
+  // fetch is run at each date, and the page's own status code is asked what it would show.
+  // The stations here still list the cash contest long after its dates have passed.
+  for (const date of ["2026-12-31", "2027-01-01", "2027-03-13", "2027-03-14", "2027-03-31", "2027-11-07", "2027-12-25", "2028-02-29"]) {
+    const root = dailyWorkspace(t);
+    const at = new Date(`${date}T13:17:00Z`); // the daily run's own minute
+    const { run } = await fetchInto(root, stations(), at);
+    assert.deepEqual(run.stale, [], date);
+    diffRun({ root, overlay: loadOverlay(root), log: quiet });
+    validateRun({ root, overlay: loadOverlay(root), log: quiet });
+    const { board } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+    assert.equal(pacificParts(new Date(board.checked)).ymd, date, "checked is that Pacific day");
+    assert.equal(Date.parse(board.checked), at.getTime(), "and that instant, whichever side of a clock change it is on");
+    assert.deepEqual({ ...board, checked: null }, { ...seeded, checked: null }, date);
+
+    for (const contest of board.contests) {
+      const { state } = contestStatus(contest, date);
+      if (!contest.confirmed) assert.equal(state, "unconfirmed", `${date} ${contest.id}`);
+      else if (contest.closes && contest.closes < date) assert.equal(state, "closed", `${date} ${contest.id}`);
+      else if (contest.opens && contest.opens > date) assert.equal(state, "opens", `${date} ${contest.id}`);
+    }
+    const within = (win, ymd) => win.confirmed === true && (!win.from || ymd >= win.from) && (!win.to || ymd <= win.to);
+    // Every five minutes of that day and the next: whatever is live is confirmed and inside its dates.
+    for (const ymd of [date, addDays(date, 1)]) {
+      for (let minutes = 0; minutes < 1440; minutes += 5) {
+        for (const live of liveNow(board.windows, { ymd, minutes })) assert.ok(within(live.window, live.ymd), `${ymd} ${minutes}: ${live.window.id}`);
+      }
+    }
+    const next = nextUp(board.windows, pacificParts(at));
+    if (next) assert.ok(within(next.window, next.ymd) && next.ymd >= date, `${date}: the countdown is to a confirmed time inside its dates`);
+    for (const day of agenda(board, date, 7).days) {
+      for (const item of day.items) if (item.kind === "window") assert.ok(within(item.window, day.ymd), `${date}: ${item.window.id} on ${day.ymd}`);
+    }
+    const lastDay = board.windows.filter((w) => w.confirmed).map((w) => w.to).sort().at(-1);
+    if (date > lastDay) {
+      assert.equal(next, null, `${date}: nothing is counted down to once every window's last day has passed`);
+      assert.ok(!agenda(board, date, 7).days.some((day) => day.items.some((item) => item.kind === "window")));
+    }
+  }
+});
+
+test("a new contest with no extraction is never open, never live and never counted down to", async (t) => {
+  // The daily run as it is today: no extraction secret, so data/extracted/ stays empty.
+  const root = dailyWorkspace(t);
+  await fetchInto(root, stations({ api: { "now100fm.com": apiWith("now100fm.com", "win-tickets-to-see-conan-gray", revive) } }));
+  const pending = diffRun({ root, overlay: loadOverlay(root), log: quiet });
+  assert.deepEqual(pending.map((p) => [p.station, p.slug, p.reason]), [["now", "win-tickets-to-see-conan-gray", "new"]]);
+  assert.deepEqual(readJson(join(root, "data/pending.json")).contests, pending, "it is queued in data/pending.json");
+  assert.deepEqual(validateRun({ root, overlay: loadOverlay(root), log: quiet }).map((r) => r.status), ["not extracted"]);
+  const { board, review } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+  const contest = board.contests.find((c) => c.id === "now-win-tickets-to-see-conan-gray");
+  assert.equal(contest.link, "https://now100fm.com/contest/win-tickets-to-see-conan-gray/");
+  assert.deepEqual([contest.confirmed, contest.confidence, contest.opens, contest.closes, contest.prize], [false, "unconfirmed", null, null, null]);
+  assert.ok(!board.windows.some((win) => win.contestId === contest.id), "it has no window at all");
+  for (const date of ["2026-12-26", "2027-01-12", "2027-06-01"]) assert.equal(contestStatus(contest, date).state, "unconfirmed", date);
+  const mentions = (value) => JSON.stringify(value).includes(contest.id);
+  for (let minutes = 0; minutes < 1440; minutes += 5) assert.ok(!mentions(liveNow(board.windows, { ymd: "2027-01-12", minutes })));
+  assert.ok(!mentions(agenda(board, "2026-12-26", 60)), "nothing of it in the days coming up");
+  // It is not lost: the review list, which becomes the one issue, names it with its page.
+  const text = readFileSync(join(root, "data/needs-review.md"), "utf8");
+  assert.equal(review.length, 1);
+  assert.match(text, /No details on the board \(new\)\. It has not been extracted\. Page: https:\/\/now100fm\.com\/contest\/win-tickets-to-see-conan-gray\//);
+  // And it stays queued on every later run until it is read.
+  rmSync(join(root, "data/raw"), { recursive: true });
+  await fetchInto(root, stations({ api: { "now100fm.com": apiWith("now100fm.com", "win-tickets-to-see-conan-gray", revive) } }), new Date("2026-12-27T09:00:00-08:00"));
+  assert.equal(diffRun({ root, overlay: loadOverlay(root), log: quiet }).length, 1);
 });
 
 test("a rules PDF saved by hand can be read in", async (t) => {

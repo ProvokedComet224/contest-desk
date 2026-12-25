@@ -13,12 +13,16 @@
 //
 // The overlay adds what a person keeps by hand: stable ids, the joint contest's names,
 // the checkbox labels, the pinned entry, and the sentences shown when a window is live.
+//
+// A station that could not be read on this run changes nothing of its own: its entries are
+// held over from site/board.json as last published (heldOver in records.mjs), the board
+// names it in `stale`, and `checked` stays at the last run that read all the stations.
 
 import { writeFileSync } from "node:fs";
 
 import { paths, readJson } from "./config.mjs";
 import { checkBoard, formatBoard } from "./board.mjs";
-import { basisOf, changed, plan, pruneRecords, readRecord } from "./records.mjs";
+import { basisOf, changed, heldOver, plan, pruneRecords, readRecord } from "./records.mjs";
 import { locate } from "./text.mjs";
 
 export const DEFAULT_EARLY = 5; // minutes a listed time may come early (windows.js uses the same)
@@ -46,6 +50,8 @@ export function buildBoard({ root, overlay }) {
   const contests = [];
   const windows = [];
   const texts = {};
+  // What a station that could not be read today keeps from the board as last published.
+  const held = heldOver(root, overlay);
 
   for (const entry of plan(root, overlay)) {
     if (entry.pinned) {
@@ -53,6 +59,9 @@ export function buildBoard({ root, overlay }) {
       for (const { id, ...rest } of entry.pinned.windows || []) windows.push({ id, contestId: entry.id, ...rest });
       continue;
     }
+    // Its own page is on a station that could not be read: it is held over below, as it
+    // was, and not rebuilt from another station's page of the same contest.
+    if (held.contests.has(entry.id)) continue;
     const { station, slug, raw } = entry.primary;
     const set = entry.overlay?.set ?? {};
     const about = `${stations[station].name}: ${inert(raw.meta.title)}`;
@@ -83,18 +92,35 @@ export function buildBoard({ root, overlay }) {
     const rulesUrl = raw.meta.rules?.url ?? null;
     const recordSources = c ? c.sources : [{ fields: ["title"], url: raw.meta.link, quote: null, note: NO_DETAILS }];
     const overlaySources = [];
+    // One contest under several names: a station of it that could not be read today keeps
+    // the name and the source line it was published with.
+    const was = held.published(entry.id);
+    const list = (value) => (Array.isArray(value) ? value.filter((item) => item && typeof item === "object") : []);
     for (const source of entry.overlay?.sources || []) {
       const member = entry.members.find((m) => m.station === source.station);
-      if (!member) continue;
+      if (!member) {
+        const kept = held.stations.has(source.station) ? list(was?.sources).find((s) => held.stationOf(s.url) === source.station && JSON.stringify(s.fields) === JSON.stringify(source.fields)) : null;
+        if (kept) overlaySources.push(kept);
+        continue;
+      }
       const quote = source.quote ? locate(member.raw.pageText, source.quote) : null;
       if (source.quote && !quote) note(about, `A quote kept in data/overlay.json is no longer on ${member.raw.meta.link}: "${source.quote}"`);
       overlaySources.push(drop({ fields: source.fields, url: member.raw.meta.link, quote, note: source.note }));
     }
-    if (entry.missing) note(about, `${entry.missing} of the stations data/overlay.json lists for this contest ${entry.missing === 1 ? "is" : "are"} no longer running it.`);
+    // A station that could not be read has not stopped running anything, as far as anyone knows.
+    const unread = (entry.overlay?.members || []).filter((m) => held.stations.has(m.station)).length;
+    const gone = Math.max(0, entry.missing - unread);
+    if (gone) note(about, `${gone} of the stations data/overlay.json lists for this contest ${gone === 1 ? "is" : "are"} no longer running it.`);
 
     const confirmed = Boolean(c?.confirmed);
+    const nameOf = (m) => {
+      const running = entry.members.find((r) => r.station === m.station && r.slug === m.slug);
+      if (running) return { station: stations[m.station].name, name: m.name, link: running.raw.meta.link };
+      if (!held.stations.has(m.station)) return null;
+      return list(was?.names).find((n) => n.station === stations[m.station].name && n.name === m.name) ?? null;
+    };
     const names = entry.overlay?.members.some((m) => m.name)
-      ? entry.members.filter((m) => m.name).map((m) => ({ station: stations[m.station].name, name: m.name, link: m.raw.meta.link }))
+      ? entry.overlay.members.filter((m) => m.name).map(nameOf).filter(Boolean)
       : undefined;
     contests.push(drop({
       id: entry.id,
@@ -146,6 +172,28 @@ export function buildBoard({ root, overlay }) {
         tip: words?.tip ?? fallback.tip,
       });
     });
+  }
+
+  // Held over: the entries of a station that could not be read, exactly as last published.
+  // Each passed every check against its station's text when it was built; that text is
+  // not here to check again, so the phone rule is given the entry's own words.
+  const carried = new Set();
+  for (const [id, contest] of held.contests) {
+    if (contests.some((other) => other.id === id)) continue;
+    contests.push(contest);
+    carried.add(id);
+    texts[id] = [contest.title, contest.kind, contest.prize, contest.fine, ...(Array.isArray(contest.steps) ? contest.steps : [])].filter((s) => typeof s === "string").join("\n");
+  }
+  for (const win of held.windows) if (carried.has(win.contestId) && !windows.some((other) => other.id === win.id)) windows.push(win);
+  if (carried.size) {
+    // Back into board order: the overlay's contests in the overlay's order, then the rest as they came.
+    const rank = (id) => {
+      const at = overlay.contests.findIndex((item) => item.id === id);
+      return at < 0 ? overlay.contests.length : at;
+    };
+    contests.sort((a, b) => rank(a.id) - rank(b.id));
+    const place = new Map(contests.map((contest, i) => [contest.id, i]));
+    windows.sort((a, b) => place.get(a.contestId) - place.get(b.contestId));
   }
 
   for (const id of run.stale || []) {

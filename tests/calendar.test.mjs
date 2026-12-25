@@ -748,6 +748,88 @@ test("daylight saving starts March 14, 2027: events on both sides land at the sa
   }
 });
 
+test("daylight saving ends November 7, 2027, and both clock-change Sundays carry their own events at the right instant", () => {
+  // A contest that runs every day of the week across each change, read at 8 AM and 4 PM.
+  const board = seed();
+  board.contests.push({ id: "daily", group: "main", station: "Now 100.5", title: "Every morning", link: "https://now100fm.com/contest/every-morning/", rules: null, opens: null, closes: null, confirmed: true, confidence: "verified" });
+  const daily = (id, from, to) => ({ ...board.windows[0], id, contestId: "daily", label: "Every morning", days: [0, 1, 2, 3, 4, 5, 6], times: [480, 960], from, to, phones: ["now"] });
+  board.windows.push(daily("spring", "2027-03-08", "2027-03-20"), daily("fall", "2027-11-01", "2027-11-13"));
+  const calendar = parseCalendar(buildFeed(board).text);
+  const byUid = new Map(eventsOf(calendar).map((e) => [one(e, "UID"), e]));
+  const expected = {
+    "spring-20270313T0800@contest-desk": ["20270313T075500", "2027-03-13T15:55:00.000Z"], // Saturday, still PST
+    "spring-20270314T0800@contest-desk": ["20270314T075500", "2027-03-14T14:55:00.000Z"], // the Sunday the clocks go forward
+    "spring-20270314T1600@contest-desk": ["20270314T155500", "2027-03-14T22:55:00.000Z"],
+    "spring-20270315T0800@contest-desk": ["20270315T075500", "2027-03-15T14:55:00.000Z"],
+    "fall-20271106T0800@contest-desk": ["20271106T075500", "2027-11-06T14:55:00.000Z"], // Saturday, still PDT
+    "fall-20271107T0800@contest-desk": ["20271107T075500", "2027-11-07T15:55:00.000Z"], // the Sunday the clocks go back
+    "fall-20271107T1600@contest-desk": ["20271107T155500", "2027-11-07T23:55:00.000Z"],
+    "fall-20271108T0800@contest-desk": ["20271108T075500", "2027-11-08T15:55:00.000Z"],
+  };
+  for (const [uid, [local, utc]] of Object.entries(expected)) {
+    const event = byUid.get(uid);
+    assert.ok(event, `${uid} is in the feed`);
+    assert.equal(one(event, "DTSTART"), local);
+    assert.equal(prop(event, "DTSTART").params.TZID, "America/Los_Angeles");
+    assert.equal(startUtc(event), utc);
+    // The desk, with its own time code, is live at that instant and not the minute before.
+    const win = board.windows.find((w) => w.id === uid.split("-")[0]);
+    assert.equal(liveNow([win], pacificParts(new Date(utc))).length, 1, `${uid}: live at its first minute`);
+    assert.equal(liveNow([win], pacificParts(new Date(Date.parse(utc) - 60000))).length, 0, `${uid}: not live a minute before`);
+  }
+  // Thirteen days of two readings each side, none missing and none doubled by the change.
+  for (const id of ["spring", "fall"]) {
+    const mine = eventsOf(calendar).filter((e) => one(e, "UID").startsWith(`${id}-`));
+    assert.equal(mine.length, 13 * 2, id);
+    assert.equal(new Set(mine.map((e) => one(e, "DTSTART"))).size, 26);
+    for (const event of mine) assert.equal((Date.parse(pacificToUtc(one(event, "DTEND"))) - Date.parse(startUtc(event))) / 60000, 20, one(event, "UID"));
+  }
+  // The same 8 AM reading is 25 hours apart across the autumn change and 23 across the spring one.
+  const gap = (a, b) => (Date.parse(startUtc(byUid.get(b))) - Date.parse(startUtc(byUid.get(a)))) / 3600000;
+  assert.equal(gap("fall-20271106T0800@contest-desk", "fall-20271107T0800@contest-desk"), 25);
+  assert.equal(gap("spring-20270313T0800@contest-desk", "spring-20270314T0800@contest-desk"), 23);
+});
+
+test("a board with nothing confirmed on it gives a feed that is still a whole calendar, with no events", () => {
+  // Every confirmed contest has ended, or the board holds only unconfirmed entries, or nothing at all.
+  const unconfirmedOnly = seed();
+  unconfirmedOnly.contests = unconfirmedOnly.contests.filter((c) => c.id === "hb5");
+  unconfirmedOnly.windows = unconfirmedOnly.windows.filter((w) => w.contestId === "hb5");
+  const bare = { ...seed(), contests: [], windows: [] };
+  for (const board of [unconfirmedOnly, bare, { ...bare, checked: null }]) {
+    const { text, events, skipped } = buildFeed(board);
+    assert.deepEqual(events, []);
+    assert.deepEqual(skipped, []);
+    const calendar = parseCalendar(text); // throws on anything RFC 5545 does not allow
+    assert.equal(eventsOf(calendar).length, 0);
+    assert.equal(one(calendar, "PRODID"), PRODID);
+    assert.equal(words(calendar, "X-WR-CALNAME"), FEED_NAME);
+    assert.ok(text.startsWith("BEGIN:VCALENDAR\r\n") && text.endsWith("END:VCALENDAR\r\n"));
+  }
+  assert.equal(buildFeed(unconfirmedOnly).text, buildFeed(bare).text, "the same empty feed either way, so the daily run leaves the file alone");
+});
+
+test("a contest that leaves the board takes its events with it, and every other event keeps its id", () => {
+  const board = seed();
+  board.contests.push({ id: "daily", group: "main", station: "Now 100.5", title: "Every morning", link: "https://now100fm.com/contest/every-morning/", rules: null, opens: null, closes: "2027-02-26", confirmed: true, confidence: "verified" });
+  board.windows.push({ ...board.windows[0], id: "daily-calls", contestId: "daily", days: [1, 2, 3, 4, 5], times: [450], from: "2027-01-04", to: "2027-02-26", phones: ["now"] });
+  const both = feedEvents(board).events.map((e) => e.uid);
+  const cashOnly = feedEvents(seed()).events.map((e) => e.uid);
+  assert.equal(both.length, cashOnly.length + 40 + 1, "eight weeks of weekday mornings and a last day to enter");
+  assert.ok(cashOnly.every((id) => both.includes(id)));
+  // The station ends the cash contest: the daily run drops it and its window from the board.
+  const after = { ...board, contests: board.contests.filter((c) => c.id !== "cash"), windows: board.windows.filter((w) => w.contestId !== "cash") };
+  const left = feedEvents(after).events.map((e) => e.uid);
+  assert.ok(!left.some((id) => id.startsWith("cash-calls-") || id === "closes-cash@contest-desk"), "nothing of the ended contest is left");
+  assert.deepEqual(left, both.filter((id) => !cashOnly.includes(id)), "and the rest are the same events, in the same order");
+  parseCalendar(buildFeed(after).text);
+  // The same goes for a contest that is still listed but no longer confirmed.
+  const doubted = seed();
+  doubted.contests[0].confirmed = false;
+  doubted.contests[0].confidence = "unconfirmed";
+  assert.deepEqual(feedEvents(doubted).events, []);
+});
+
 test("the last day to enter is an all-day event with an alert at 9 AM the day before", () => {
   const calendar = parseCalendar(buildFeed(seed()).text);
   const allDay = eventsOf(calendar).filter((e) => prop(e, "DTSTART").params.VALUE === "DATE");

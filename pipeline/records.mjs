@@ -107,6 +107,46 @@ export function plan(root, overlay) {
 }
 
 /**
+ * What is held over from the board as last published, for a station that could not be
+ * read on this run and whose text is not here. data/raw/ is not kept in the repository,
+ * so on the daily run a station that fails has no saved text at all: without this its
+ * contests would drop off the board and their checked records would be cleared away.
+ * Nothing about such a contest can be checked today, so nothing about it changes.
+ *
+ * Returns { stations, contests, windows, published, stationOf }: the ids of those stations,
+ * the published entries whose own page is on one of them (by id), those entries' windows,
+ * a way to look up any published entry by id, and the station an address belongs to.
+ */
+export function heldOver(root, overlay) {
+  const where = paths(root);
+  const run = readJson(where.lastRun, {});
+  const stations = new Set((run.stale || []).filter((id) => Object.hasOwn(overlay.stations, id) && !existsSync(join(where.raw, id, "index.json"))));
+  const contests = new Map();
+  const stationOf = (url) => {
+    try {
+      const host = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+      return overlay.stationList.find((station) => station.host === host)?.id ?? null;
+    } catch {
+      return null;
+    }
+  };
+  if (!stations.size) return { stations, contests, windows: [], published: () => null, stationOf };
+  let board = null;
+  try {
+    board = readJson(where.board, null);
+  } catch {
+    board = null; // a board that cannot be read holds nothing over
+  }
+  const was = Array.isArray(board?.contests) ? board.contests.filter((contest) => contest && typeof contest.id === "string") : [];
+  const pinned = new Set(overlay.contests.filter((item) => item.pinned).map((item) => item.id));
+  for (const contest of was) {
+    if (!pinned.has(contest.id) && stations.has(stationOf(contest.link))) contests.set(contest.id, contest);
+  }
+  const windows = (Array.isArray(board?.windows) ? board.windows : []).filter((win) => win && contests.has(win.contestId));
+  return { stations, contests, windows, published: (id) => was.find((contest) => contest.id === id) ?? null, stationOf };
+}
+
+/**
  * Stage 2: diff. Lists the contests whose facts need reading: new ones, and ones whose
  * page or rules changed since their record was checked. Writes data/pending.json and
  * empties the extractor's inbox, so nothing from an earlier run can be mistaken for new.
@@ -114,8 +154,11 @@ export function plan(root, overlay) {
 export function diffRun({ root, overlay, log = console.log }) {
   const where = paths(root);
   const contests = [];
+  const held = heldOver(root, overlay);
   for (const entry of plan(root, overlay)) {
     if (entry.pinned) continue;
+    // Held over as it was published: its own page could not be read, so there is nothing to read.
+    if (held.contests.has(entry.id)) continue;
     const { station, slug, raw } = entry.primary;
     const basis = basisOf(raw);
     const reason = changed(readRecord(root, station, slug), basis);
@@ -144,11 +187,13 @@ export function diffRun({ root, overlay, log = console.log }) {
 export function pruneRecords(root, overlay) {
   const dir = paths(root).contests;
   if (!existsSync(dir)) return [];
-  // A station that could not be read still has its last list in data/raw/, so its records stay.
   const keep = new Set(plan(root, overlay).filter((entry) => !entry.pinned).map((entry) => recordName(entry.primary.station, entry.primary.slug)));
+  // A station that could not be read on this run has not said that anything ended, so
+  // none of its records is cleared away, whether or not its last list is in data/raw/.
+  const unread = (readJson(paths(root).lastRun, {}).stale || []).map((id) => `${id}--`);
   const removed = [];
   for (const name of readdirSync(dir)) {
-    if (!name.endsWith(".json") || keep.has(name)) continue;
+    if (!name.endsWith(".json") || keep.has(name) || unread.some((prefix) => name.startsWith(prefix))) continue;
     rmSync(join(dir, name));
     removed.push(name);
   }
