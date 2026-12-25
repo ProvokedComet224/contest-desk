@@ -705,6 +705,11 @@ section {
 .coming {
   padding-top: 0;
 }
+/* When Today is the live band, this section no longer shares its ground, so it takes
+   the same room above its label as every other section. */
+.today.is-live + .coming {
+  padding-top: var(--s-7);
+}
 .agenda-empty {
   margin-top: var(--s-4);
   max-width: 30rem;
