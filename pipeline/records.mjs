@@ -10,12 +10,15 @@
 //
 // A record is used as long as its basis still matches the station's text. When the page's
 // `modified` stamp or the rules file changes, the contest is listed for extraction again.
+// Until it is read again, its facts are kept only if the new page still supports every
+// one of them (stillStands below); otherwise the contest is shown with no details.
 
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 import { fileKey, paths, readJson } from "./config.mjs";
 import { readIndex, readRaw, sha256 } from "./fetch.mjs";
+import { locate, pageFacts } from "./text.mjs";
 
 export const recordName = (station, slug) => `${station}--${fileKey(slug)}.json`;
 export const recordFile = (root, station, slug) => join(paths(root).contests, recordName(station, slug));
@@ -29,7 +32,59 @@ export function basisOf(raw) {
     rulesSha256: raw.meta.rules?.sha256 ?? null,
     // The words themselves. If a page is saved again without a word changing, this stays the same.
     textSha256: sha256(`${raw.pageText}\u0000${raw.rulesText ?? ""}`),
+    // What the page names: its numbers, phone numbers, days, times, months and words of notice (see stillStands).
+    pageFacts: pageFacts(raw.pageText),
   };
+}
+
+const KINDS = [
+  ["numbers", "a number", String],
+  ["phones", "a phone number", String],
+  ["days", "a day of the week", (d) => ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][d]],
+  ["times", "a time of day", (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`],
+  ["notices", "a word about a change of plan", String],
+  ["months", "a month", (m) => ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]],
+];
+
+/**
+ * The station saved a contest's page again. Do the checked facts still stand on it?
+ *
+ * A station touches these pages often: a winner's name, a typo, a sponsor's line. The
+ * facts are kept through such an edit only while the station's own current text still
+ * supports them, and that is decided by plain rules, on the new page alone:
+ *
+ *   1. the page links the same rules file as before (most of a contest's facts rest on it),
+ *      and a rules file that was read on this run is the one the record was checked against
+ *   2. every line of the page the record quotes is still on the page, word for word
+ *   3. the page names exactly the numbers, phone numbers, days of the week, times of day
+ *      and months it named when the record was checked: none new, none gone. So an edit
+ *      that moves a date, changes or adds a time, an amount, a deadline or a number to
+ *      call can never pass, wherever on the page it is made. Nor can one that starts to
+ *      say the plan has changed ("postponed", "cancelled", "new dates").
+ *
+ * Returns null when the facts stand, or the reason they do not, in words for the review list.
+ */
+export function stillStands(record, raw) {
+  const basis = basisOf(raw);
+  if (record.basis.rulesUrl !== basis.rulesUrl) return "the page links a different rules file";
+  if (basis.rulesSha256 !== null && record.basis.rulesSha256 !== basis.rulesSha256) return "the rules file is not the one the facts were checked against";
+  const was = record.basis.pageFacts;
+  if (!was || typeof was !== "object") return "the record does not say what the page named when it was checked";
+  for (const [kind, what, say] of KINDS) {
+    const before = Array.isArray(was[kind]) ? was[kind] : null;
+    if (!before) return "the record does not say what the page named when it was checked";
+    const added = basis.pageFacts[kind].filter((item) => !before.includes(item));
+    const gone = before.filter((item) => !basis.pageFacts[kind].includes(item));
+    if (added.length) return `the page now names ${what} it did not name before (${added.slice(0, 5).map(say).join(", ")})`;
+    if (gone.length) return `the page no longer names ${what} it named before (${gone.slice(0, 5).map(say).join(", ")})`;
+  }
+  const quotes = [
+    ...(Array.isArray(record.contest?.sources) ? record.contest.sources : []).filter((source) => source.url === raw.meta.link && typeof source.quote === "string").map((source) => source.quote),
+    ...(Array.isArray(record.supports) ? record.supports : []).filter((quote) => typeof quote === "string"),
+  ];
+  if (!quotes.length) return "the record quotes no line of the page, so there is nothing to hold it to";
+  for (const quote of quotes) if (!locate(raw.pageText, quote)) return `a line the facts rest on is no longer on the page: "${quote}"`;
+  return null;
 }
 
 /** Why a record no longer matches the station's text, or null when it still does. */

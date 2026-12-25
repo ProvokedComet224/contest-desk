@@ -32,10 +32,10 @@ import { REPO_URL, loadOverlay, paths, readJson } from "../pipeline/config.mjs";
 import { currentContests, fetchAll, pacificIso, readRaw, rulesLink, sha256 } from "../pipeline/fetch.mjs";
 import { FetchError, allowedUrl, createClient } from "../pipeline/http.mjs";
 import { pdfToText } from "../pipeline/pdf.mjs";
-import { autoId, basisOf, diffRun, inboxFile, plan, readRecord, recordFile } from "../pipeline/records.mjs";
+import { autoId, basisOf, diffRun, inboxFile, plan, readRecord, recordFile, stillStands } from "../pipeline/records.mjs";
 import { main } from "../pipeline/run.mjs";
 import { check } from "../pipeline/schema.mjs";
-import { dateProblem, decodeEntities, digitRuns, findPhones, htmlToText, locate, parseDays, parseTimes, timesInOrder } from "../pipeline/text.mjs";
+import { dateProblem, decodeEntities, digitRuns, findPhones, htmlToText, locate, pageFacts, parseDays, parseTimes, timesInOrder } from "../pipeline/text.mjs";
 import { proseProblem, validateExtraction, validateRun } from "../pipeline/validate.mjs";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -625,6 +625,177 @@ test("the daily workflow checks before it commits, never runs two at once, and r
   for (const text of [refresh, pages]) {
     assert.ok(!/npm install/.test(text) && /run: npm ci --omit=dev\n/.test(text));
     assert.deepEqual([...new Set(text.match(/node-version: \S+/g))], ["node-version: 24"]);
+  }
+});
+
+// ---- a station saves a page again ------------------------------------------------------
+// Stations touch these pages often: a winner's name, a typo, a sponsor's line. There is no
+// extractor on the daily run, so the checked facts have to survive an edit that leaves
+// them alone, and must not survive one that does not. See stillStands() in records.mjs.
+
+/** One daily run with the cash contest's page (or another contest's) edited by the station. */
+async function runWithEdit(t, change, { host = "now100fm.com", slug = CASH } = {}) {
+  const root = dailyWorkspace(t);
+  const edited = apiWith(host, slug, (item, items) => { item.modified = "2026-12-26T08:15:00"; change(item, items); });
+  await fetchInto(root, stations({ api: { [host]: edited } }));
+  const pending = diffRun({ root, overlay: loadOverlay(root), log: quiet });
+  validateRun({ root, overlay: loadOverlay(root), log: quiet }); // no extraction: the inbox is empty
+  const { board, review } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+  return { root, board, pending, text: reviewText(review) };
+}
+const swap = (from, to) => (item) => {
+  assert.ok(item.content.rendered.includes(from), `the page has: ${from}`);
+  item.content.rendered = item.content.rendered.replace(from, to);
+};
+const add = (html) => (item) => { item.content.rendered += html; };
+
+test("an edit that leaves the facts alone keeps the cash contest confirmed, with its window", async (t) => {
+  const HARMLESS = {
+    "saved again without a word changed": () => {},
+    "a paragraph added at the end": add("<p>Congratulations to our first winner, Pat from Roseville!</p>"),
+    "a paragraph added at the top": (item) => { item.content.rendered = `<p><em>Brought to you by the good people at Valley Furniture.</em></p>${item.content.rendered}`; },
+    "a typo fixed in a line no fact rests on": swap("for your shot at a grand!", "for your shot at a grand."),
+    "the same words with different markup and spacing": swap("Starting Tuesday, January 12, you&#8217;ll get five chances", "<span>Starting  Tuesday,&nbsp;January 12, you\u2019ll get <b>five</b> chances</span>"),
+    "the title reworded": (item) => { item.title.rendered = "NOW&#8217;s Your Chance At Grand In Your Hand"; },
+    "a date the page already names, said again": add("<p>Remember: it all starts Tuesday, January 12.</p>"),
+  };
+  for (const [label, change] of Object.entries(HARMLESS)) {
+    const { root, board, pending, text } = await runWithEdit(t, change);
+    assert.deepEqual(board.contests, seeded.contests, `${label}: the board is as it was, the cash contest confirmed`);
+    assert.deepEqual(board.windows, seeded.windows, `${label}: and its on-air window is still there`);
+    assert.equal(board.windows.find((win) => win.id === "cash-calls").confirmed, true);
+    const now = pacificParts(new Date("2027-01-12T15:50:00Z")); // 7:50 on the first morning
+    assert.equal(nextUp(board.windows, now)?.window.id, "cash-calls", `${label}: it is still counted down to`);
+    assert.equal(liveNow(board.windows, pacificParts(new Date("2027-01-12T16:00:00Z")))[0]?.window.id, "cash-calls");
+    // It is not passed over in silence: the review list says the page was saved again, and
+    // the contest stays on the list of pages to be read.
+    assert.match(text, /The station saved this page again \(`2026-12-26T08:15:00`\)\. It still has every line the checked facts rest on/, label);
+    assert.ok(!/No details on the board/.test(text));
+    assert.deepEqual(pending.map((p) => [p.slug, p.reason]), [[CASH, "page changed"]]);
+    assert.equal(readRecord(root, "now", CASH).basis.modified, "2026-12-23T11:01:20", "the record itself is not rewritten");
+  }
+});
+
+test("an edit that touches a time, a date, a day, an amount, a phone number or the rules drops the contest to unconfirmed", async (t) => {
+  const NOT_HARMLESS = {
+    "the start date moves a week": [swap("Tuesday, January 12", "Tuesday, January 19"), /now names a number it did not name before \(19\)/],
+    "the start date moves a month": [swap("January 12", "February 12"), /now names a month it did not name before \(February\)/],
+    "a day of the week changes": [swap("every Tuesday and Thursday", "every Monday and Thursday"), /now names a day of the week it did not name before \(Monday\)/],
+    "a day of the week is dropped": [swap("every Tuesday and Thursday", "every Tuesday"), /no longer names a day of the week it named before \(Thursday\)/],
+    "a time of day appears": [add("<p>Update: names are now read at 9am and 3pm.</p>"), /now names a number it did not name before \(3, 9\)/],
+    "a time of day appears, written with numbers the page already has": [add("<p>Listen at 12 PM.</p>"), /now names a time of day it did not name before \(12:00\)/],
+    "noon appears": [add("<p>Listen at noon.</p>"), /now names a time of day it did not name before \(12:00\)/],
+    "an entry deadline appears": [add("<p>Entries close Friday, March 19.</p>"), /now names a number it did not name before \(19\)/],
+    "an entry deadline appears, in numbers the page already has": [add("<p>Entries close December 12.</p>"), /now names a month it did not name before \(December\)/],
+    "a phone number appears": [add("<p>Hear your name? Call (916) 555-0142.</p>"), /now names a phone number it did not name before \(\+19165550142\)/],
+    "the prize amount changes": [swap("an extra $1,000?", "an extra $500?"), /now names a number it did not name before \(500\)/],
+    "the number of chances changes": [swap("five chances", "three chances"), /a line the facts rest on is no longer on the page/],
+    "a line the facts rest on is reworded": [swap("Local winners only.", "Open to everyone."), /a line the facts rest on is no longer on the page: .This is a multi-station contest\. Local winners only\./],
+    "the line with the days and the start is removed": [(item) => { item.content.rendered = item.content.rendered.replace(/<h2[^>]*>Starting Tuesday[\s\S]*?<\/h2>/, ""); }, /no longer names|no longer on the page/],
+    "the page says the plan has changed, in words alone": [add("<p>New dates soon.</p>"), /now names a word about a change of plan it did not name before \(new dates\)/],
+    "the page says the contest is postponed": [add("<p>Grand In Your Hand has been postponed until further notice.</p>"), /a word about a change of plan it did not name before \(postponed\)/],
+    "the page says the contest is cancelled": [swap("for your shot at a grand!", "This contest has been cancelled."), /a word about a change of plan it did not name before \(cancelled\)/],
+    "the rules link points at a new file": [swap("RC-Edits-004-1.pdf", "RC-Edits-005.pdf"), /the page links a different rules file/],
+    "the rules link is taken away": [(item) => { item.content.rendered = item.content.rendered.replace(/<a [^>]*RC-Edits-004-1\.pdf[^>]*>CONTEST RULES<\/a>/, "CONTEST RULES"); }, /the page links a different rules file/],
+  };
+  for (const [label, [change, reason]] of Object.entries(NOT_HARMLESS)) {
+    const { root, board, pending, text } = await runWithEdit(t, change);
+    const cash = board.contests[0];
+    assert.equal(cash.id, "cash");
+    assert.deepEqual([cash.confirmed, cash.confidence, cash.prize, cash.value, cash.steps, cash.fine, cash.opens, cash.closes], [false, "unconfirmed", null, null, [], null, null, null], label);
+    assert.equal(contestStatus(cash, "2027-01-12").state, "unconfirmed", label);
+    assert.ok(!board.windows.some((win) => win.contestId === "cash"), `${label}: its window is gone`);
+    assert.equal(nextUp(board.windows, pacificParts(new Date("2027-01-12T15:50:00Z"))), null, `${label}: nothing is counted down to`);
+    assert.deepEqual(liveNow(board.windows, pacificParts(new Date("2027-01-12T16:00:00Z"))), [], `${label}: nothing is live`);
+    assert.equal(cash.link, seeded.contests[0].link, "the link to the station's page stays");
+    assert.deepEqual(board.contests.slice(1), seeded.contests.slice(1), "the other contests are untouched");
+    assert.match(text, /No details on the board \(page changed\)\. It has not been extracted\./, label);
+    assert.match(text, /The checked facts were set aside: /, label);
+    assert.match(text, reason, label);
+    assert.equal(pending.length, 1);
+    assert.ok(existsSync(recordFile(root, "now", CASH)), "the record waits for a person; it is not thrown away");
+  }
+});
+
+test("a contest whose own page names a time loses its facts when that time changes", async (t) => {
+  const minute = { host: "kncifm.com", slug: "win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now" };
+  const state = (board) => board.contests.find((c) => c.id === "knci-minute").confirmed;
+  assert.equal(state((await runWithEdit(t, add("<p>Thanks for playing along!</p>"), minute)).board), true);
+  const moved = await runWithEdit(t, swap("every weekday morning at 6AM!", "every weekday morning at 7AM!"), minute);
+  assert.equal(state(moved.board), false);
+  assert.match(moved.text, /now names a number it did not name before \(7\)/);
+  const evening = await runWithEdit(t, swap("every weekday morning at 6AM!", "every weekday morning at 6PM!"), minute);
+  assert.equal(state(evening.board), false, "the same digits, a different time");
+  assert.match(evening.text, /now names a time of day it did not name before \(18:00\)/);
+  assert.equal(state((await runWithEdit(t, swap("Contesting begins January 20th, 2026.", "Contesting begins January 20th, 2027."), minute)).board), false, "a year is a number too");
+});
+
+test("a page that disappears takes its contest off the board, however its last edit read", async (t) => {
+  // The station marks the cash contest ended on all three sites, a harmless edit and all.
+  const root = dailyWorkspace(t);
+  const end = (host, slug) => apiWith(host, slug, (item) => { item.modified = "2027-04-02T09:00:00"; item.content.rendered += "<p>Thanks for playing!</p>"; item.class_list.push("category-expired-contests"); });
+  await fetchInto(root, stations({ api: {
+    "now100fm.com": end("now100fm.com", CASH),
+    "kncifm.com": end("kncifm.com", "double-your-paycheck-with-105-1-knci"),
+    "mix96sac.com": end("mix96sac.com", "you-could-be-our-next-employee-of-the-day"),
+  } }), new Date("2027-04-02T13:17:00Z"));
+  assert.deepEqual(diffRun({ root, overlay: loadOverlay(root), log: quiet }), []);
+  const { board, review } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+  assert.deepEqual(board.contests.map((c) => c.id), ["hb5", "imax-now", "knci-minute", "knci-imax", "mix-imax"]);
+  assert.ok(!board.windows.some((win) => win.contestId === "cash"));
+  assert.ok(!existsSync(recordFile(root, "now", CASH)), "and its record is cleared away, as before");
+  assert.deepEqual(review, []);
+  // A page that is simply no longer in the station's list goes the same way.
+  const root2 = dailyWorkspace(t);
+  const without = fixtureJson("api-kncifm.com.json").filter((item) => item.slug !== "kncis-movie-crew");
+  await fetchInto(root2, stations({ api: { "kncifm.com": without } }));
+  diffRun({ root: root2, overlay: loadOverlay(root2), log: quiet });
+  assert.ok(!buildRun({ root: root2, overlay: loadOverlay(root2), log: quiet }).board.contests.some((c) => c.id === "knci-imax"));
+});
+
+test("what a page names is read as sets, so saying a thing twice changes nothing and saying a new thing does", () => {
+  const page = "Starting Tuesday, January 12, you’ll get five chances every Tuesday and Thursday to WIN $1,000 with NOW 100.5.";
+  const facts = pageFacts(page);
+  assert.deepEqual(facts, { numbers: ["5", "12", "100", "1000"], phones: [], days: [2, 4], times: [], notices: [], months: [1] });
+  assert.deepEqual(pageFacts(`${page}\nRemember: Thursday, January 12. That is $1,000!`), facts, "a repeat adds nothing");
+  assert.deepEqual(pageFacts(`  ${page.replace(/ /g, "\u00a0 ")}`), facts, "nor does white space");
+  assert.deepEqual(pageFacts("Call 1-800-850-1051 weekdays at 6AM, noon or 4:30 p.m. until May 3, 2027. You may win."), {
+    numbers: ["3", "4", "6", "30", "2027"], phones: ["+18008501051"], days: [1, 2, 3, 4, 5], times: [360, 720, 990], notices: [], months: [5],
+  });
+  assert.deepEqual(pageFacts("You may win").months, [], "the ordinary word is not the month");
+  assert.deepEqual(pageFacts(""), { numbers: [], phones: [], days: [], times: [], notices: [], months: [] });
+  assert.deepEqual(pageFacts("This contest has been POSTPONED. New dates soon. A life-changing prize!").notices, ["new dates", "postponed"]);
+
+  // The rule itself, on the seeded record and its own saved page.
+  const record = readRecord(SEED, "now", CASH);
+  const raw = readRaw(SEED, "now", CASH);
+  assert.equal(stillStands(record, raw), null);
+  const withPage = (pageText) => ({ ...raw, pageText });
+  assert.equal(stillStands(record, withPage(`${raw.pageText}Good luck, everybody!\n`)), null);
+  assert.match(stillStands(record, withPage(raw.pageText.replace("January 12", "January 14"))), /now names a number it did not name before \(14\)/);
+  assert.match(stillStands(record, { ...raw, meta: { ...raw.meta, rules: { ...raw.meta.rules, url: raw.meta.rules.url.replace("004-1", "005") } } }), /different rules file/);
+  assert.match(stillStands(record, { ...raw, meta: { ...raw.meta, rules: { ...raw.meta.rules, sha256: "0".repeat(64) } } }), /not the one the facts were checked against/);
+  // A record that does not say what its page named, or quotes no line of it, is never kept through an edit.
+  const { pageFacts: _dropped, ...oldBasis } = record.basis;
+  assert.match(stillStands({ ...record, basis: oldBasis }, raw), /does not say what the page named/);
+  const noQuotes = { ...record, supports: [], contest: { ...record.contest, sources: record.contest.sources.map((source) => ({ ...source, quote: null })) } };
+  assert.match(stillStands(noQuotes, raw), /quotes no line of the page/);
+});
+
+test("every line a record rests on is in the station text saved beside it, in the seed and in data/", () => {
+  for (const root of [SEED, ROOT]) {
+    for (const name of readdirSync(paths(root).contests)) {
+      const record = readJson(join(paths(root).contests, name));
+      assert.ok(record.basis.pageFacts && ["numbers", "phones", "days", "times", "notices", "months"].every((kind) => Array.isArray(record.basis.pageFacts[kind])), `${name} says what its page named`);
+      for (const quote of record.supports || []) assert.ok(quote.split(/\s+/).length < 15, "under 15 words");
+      const raw = readRaw(root, record.station, record.slug);
+      // data/raw/ is not kept in the repository. Where the page is here, and is the version
+      // the record was checked against, the record must stand on it as it is.
+      if (!raw || raw.meta.modified !== record.basis.modified) continue;
+      assert.deepEqual(record.basis.pageFacts, pageFacts(raw.pageText), name);
+      assert.equal(stillStands({ ...record, basis: { ...record.basis, rulesSha256: raw.meta.rules?.sha256 ?? record.basis.rulesSha256 } }, raw), null, name);
+      for (const quote of record.supports || []) assert.equal(locate(raw.pageText, quote), quote, `${name}: ${quote}`);
+    }
   }
 });
 
@@ -1698,6 +1869,43 @@ test("a rules PDF saved by hand can be read in", async (t) => {
   await assert.rejects(main(["launch"], root));
 });
 
+test("a person who has read a changed page can say the record still stands", async (t) => {
+  // The station moves the start a week. The daily run sets the facts aside; a person
+  // reads the page, corrects the record by hand, and accepts it against the new page.
+  const root = workspace(t);
+  const moved = apiWith("now100fm.com", CASH, (item) => { item.modified = "2026-12-26T08:15:00"; item.content.rendered = item.content.rendered.replace("Tuesday, January 12", "Tuesday, January 19"); });
+  await fetchInto(root, stations({ api: { "now100fm.com": moved } }));
+  diffRun({ root, overlay: loadOverlay(root), log: quiet });
+  assert.equal(buildRun({ root, overlay: loadOverlay(root), log: quiet }).board.contests[0].confirmed, false);
+
+  const record = readRecord(root, "now", CASH);
+  record.windows[0].from = "2027-01-19";
+  record.contest.sources[0].quote = "Starting Tuesday, January 19, you’ll get five chances every Tuesday and Thursday";
+  writeFileSync(recordFile(root, "now", CASH), `${JSON.stringify(record, null, 2)}\n`);
+  const lines = [];
+  const log = console.log;
+  console.log = (line) => lines.push(line);
+  t.after(() => { console.log = log; });
+  await main(["accept", "now", CASH], root);
+  console.log = log;
+  assert.match(lines.join("\n"), /now names a number it did not name before \(19\)/, "it says what had changed");
+  const accepted = readRecord(root, "now", CASH);
+  assert.equal(accepted.by, "hand");
+  assert.equal(accepted.basis.modified, "2026-12-26T08:15:00");
+  assert.deepEqual(accepted.basis, basisOf(readRaw(root, "now", CASH)));
+  assert.deepEqual(diffRun({ root, overlay: loadOverlay(root), log: quiet }), [], "nothing is waiting to be read any more");
+  const { board, review } = buildRun({ root, overlay: loadOverlay(root), log: quiet });
+  assert.equal(board.contests[0].confirmed, true);
+  assert.equal(board.windows.find((win) => win.id === "cash-calls").from, "2027-01-19");
+  assert.deepEqual(review, []);
+  // A quote that is not on the page is refused, and so is a contest with no record or no saved page.
+  record.contest.sources[0].quote = "Starting Tuesday, January 26, you’ll get five chances";
+  writeFileSync(recordFile(root, "now", CASH), `${JSON.stringify(record, null, 2)}\n`);
+  await assert.rejects(main(["accept", "now", CASH], root), /not on the page/);
+  await assert.rejects(main(["accept", "now", "no-such-contest"], root));
+  await assert.rejects(main(["accept", "now"], root));
+});
+
 test("a fresh checkout has no data/raw/ at all: the hand-checked facts still stand", async (t) => {
   // data/raw/ is not kept in the repository, and the stations refuse the rules files. So
   // on a new machine the fetch brings back the pages from the API and no rules text.
@@ -1716,8 +1924,8 @@ test("a fresh checkout has no data/raw/ at all: the hand-checked facts still sta
   const { checked: _b, ...hand } = fixtureJson("board-hand.json");
   assert.deepEqual(built, hand, "the board is the hand-made board, the cash contest confirmed");
   assert.deepEqual(review, []);
-  // And when the page itself changes, the facts are no longer trusted.
-  const edited = apiWith("now100fm.com", CASH, (item) => { item.modified = "2026-12-27T08:00:00"; item.content.rendered += "<p>New dates soon.</p>"; });
+  // And when what the page says changes, the facts are no longer trusted.
+  const edited = apiWith("now100fm.com", CASH, (item) => { item.modified = "2026-12-27T08:00:00"; item.content.rendered = item.content.rendered.replace("Tuesday, January 12", "Tuesday, January 19"); });
   await fetchInto(root, stations({ api: { "now100fm.com": edited } }));
   assert.deepEqual(diffRun({ root, overlay: loadOverlay(root), log: quiet }).map((p) => [p.slug, p.reason, p.rules]), [[CASH, "page changed", null]]);
   assert.equal(buildRun({ root, overlay: loadOverlay(root), log: quiet }).board.contests[0].confirmed, false);

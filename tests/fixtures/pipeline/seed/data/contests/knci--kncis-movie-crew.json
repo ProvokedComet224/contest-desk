@@ -7,7 +7,15 @@
     "modified": "2026-12-11T10:34:46",
     "rulesUrl": "https://kncifm.com/wp-content/uploads/sites/6/2020/10/WEB-IMAX-Movie-Club-2026-Contest-Rules.pdf",
     "rulesSha256": "b7954a57b35677179b936e2ce890965e1c646fa332e25d2d50e58c09b1ae6716",
-    "textSha256": "04c2c1dc02c261ab4015b13d85a1f4a6d9ff5072e5a6527184f1f4500005140a"
+    "textSha256": "04c2c1dc02c261ab4015b13d85a1f4a6d9ff5072e5a6527184f1f4500005140a",
+    "pageFacts": {
+      "numbers": [],
+      "phones": [],
+      "days": [],
+      "times": [],
+      "notices": [],
+      "months": []
+    }
   },
   "contest": {
     "title": "KNCI's Movie Crew",

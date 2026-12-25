@@ -233,3 +233,35 @@ export function dateProblem(ymd, text) {
   if (!years.length && !weekdays.size) return "the quote gives no year and no weekday, so the year would be a guess";
   return null;
 }
+
+// ---- what a page names -------------------------------------------------------
+
+// Words a station uses when a contest's plan changes. A page that starts to use one is
+// not passed as a harmless edit, even if no number on it moved.
+const NOTICE = /\b(cancel\w*|postpon\w*|suspend\w*|reschedul\w*|delay\w*|extend\w*|no longer|new dates?|new times?|new deadline|has ended|have ended|is over|is closed|are closed|changed?|changes|instead|correction)\b/g;
+
+/**
+ * Everything in a text that reads as a hard fact, by kind: the numbers written in it, the
+ * phone numbers, the days of the week, the times of day and the months, and any word of
+ * notice that a plan has changed ("postponed", "new dates"). Each is a sorted list with
+ * no repeats, so saying a thing twice, or in another place, changes nothing.
+ *
+ * It is kept with a contest's checked record. When the station saves the page again, the
+ * new page's lists are compared with these: a page that names a time, a date, an amount
+ * or a phone number it did not name before, or has stopped naming one, is not the page
+ * the facts were checked against.
+ */
+export function pageFacts(text) {
+  const raw = normalize(text);
+  const lower = raw.toLowerCase();
+  const sorted = (list, order) => [...new Set(list)].sort(order);
+  return {
+    numbers: sorted(digitRuns(stripPhones(raw)), (a, b) => Number(a) - Number(b) || a.localeCompare(b)),
+    phones: sorted(findPhones(raw).map((phone) => phone.tel)),
+    days: sorted(parseDays(raw), (a, b) => a - b),
+    times: sorted(timesInOrder(raw), (a, b) => a - b),
+    // As in dateProblem(): "may" is also an ordinary word, so May counts only with its capital.
+    notices: sorted([...lower.matchAll(NOTICE)].map((match) => match[1])),
+    months: MONTHS.map((month, i) => (i === 4 ? /\bMay\b/.test(raw) : new RegExp(`\\b${month}\\b`).test(lower)) ? i + 1 : 0).filter(Boolean),
+  };
+}

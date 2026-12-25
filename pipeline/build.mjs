@@ -6,7 +6,10 @@
 // while that record still matches the station's text:
 //
 //   record matches the page's `modified` stamp and the rules file   -> use it
-//   the stamps moved but not one word of the text changed           -> use it, and say so
+//   the stamps moved but not one word of the text changed           -> use it
+//   the page was saved again, and it still quotes every line the
+//   record rests on, links the same rules file, and names no new
+//   day, time, date, amount or phone number (stillStands)           -> use it, and say so
 //   anything else (new contest, changed text, no extraction)        -> no details: the
 //       title and link from the station, null everywhere else, shown as unconfirmed.
 //       The page then says "Details on the station's page".
@@ -22,7 +25,7 @@ import { writeFileSync } from "node:fs";
 
 import { paths, readJson } from "./config.mjs";
 import { checkBoard, formatBoard } from "./board.mjs";
-import { basisOf, changed, heldOver, plan, pruneRecords, readRecord } from "./records.mjs";
+import { basisOf, changed, heldOver, plan, pruneRecords, readRecord, stillStands } from "./records.mjs";
 import { locate } from "./text.mjs";
 
 export const DEFAULT_EARLY = 5; // minutes a listed time may come early (windows.js uses the same)
@@ -72,11 +75,20 @@ export function buildBoard({ root, overlay }) {
     const basis = basisOf(raw);
     const why = changed(record, basis);
     let facts = null;
+    let lost = null; // why a page that was saved again no longer supports the record
     if (record && !why) facts = record;
     else if (record && record.basis.textSha256 === basis.textSha256) facts = record; // saved again, not one word different
+    else if (record && why === "page changed") {
+      lost = stillStands(record, raw);
+      if (!lost) {
+        facts = record;
+        note(about, `The station saved this page again (${inert(raw.meta.modified)}). It still has every line the checked facts rest on, links the same rules file, and names no new day, time, date, amount or phone number, so the facts stand. Worth a glance: ${raw.meta.link}`);
+      }
+    }
     if (!facts) {
       const tried = (run.extraction || []).find((item) => item.station === station && item.slug === slug);
       note(about, `No details on the board (${why}). ${tried?.status === "refused" ? "The extraction was refused." : "It has not been extracted."} Page: ${raw.meta.link}`);
+      if (lost) note(about, `The checked facts were set aside: ${inert(lost)}`);
       for (const problem of tried?.problems || []) note(about, `Refused: ${inert(`${problem.field}: ${problem.reason}`)}`);
       if (why === "rules changed" && !raw.meta.rules?.sha256 && raw.meta.rules?.url) {
         note(about, `The rules file changed and the pipeline is not allowed to download it. Save it from your browser and run: npm run pipeline -- rules ${station} ${slug} <file.pdf>  (${raw.meta.rules.url})`);

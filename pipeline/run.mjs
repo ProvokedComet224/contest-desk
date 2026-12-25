@@ -8,6 +8,9 @@
 //   npm run pipeline -- build         write site/board.json and data/needs-review.md
 //   npm run pipeline -- rules <station> <slug> <file.pdf>
 //                                     read a rules PDF you saved from your browser
+//   npm run pipeline -- accept <station> <slug>
+//                                     after reading a page the station changed: keep the
+//                                     record in data/contests/ as the checked facts for it
 //   npm run pipeline -- prompt        print the instructions the extractor is given
 //
 // In GitHub Actions the stages run separately, with the extraction step between diff
@@ -26,7 +29,8 @@ import { buildRun } from "./build.mjs";
 import { fetchAll, pacificIso, readRaw, sha256 } from "./fetch.mjs";
 import { createClient } from "./http.mjs";
 import { pdfToText } from "./pdf.mjs";
-import { diffRun } from "./records.mjs";
+import { basisOf, diffRun, readRecord, stillStands, writeRecord } from "./records.mjs";
+import { locate } from "./text.mjs";
 import { validateRun } from "./validate.mjs";
 
 /** Tell a later workflow step something, when running in GitHub Actions. */
@@ -84,10 +88,32 @@ async function importRules(root, overlay, [station, slug, file]) {
   console.log(`Saved the rules for ${station}/${slug} (${pages} pages). Make sure the file came from ${raw.meta.rules.url}`);
 }
 
+/**
+ * A person has read a page the station changed, corrected the record in data/contests/
+ * where it needed it, and says its facts are right for the page as it now stands. The
+ * record is tied to that page. Run the fetch stage first, so the page is in data/raw/.
+ */
+function acceptRecord(root, [station, slug]) {
+  const record = station && slug ? readRecord(root, station, slug) : null;
+  const raw = record ? readRaw(root, station, slug) : null;
+  if (!record || !raw) throw new Error("usage: npm run pipeline -- accept <station> <slug>  (needs a record in data/contests/ and the page in data/raw/: run the fetch stage first)");
+  // Every line the record quotes from the page must be on the page it is being tied to.
+  const quotes = [...record.contest.sources.filter((source) => source.url === raw.meta.link && source.quote).map((source) => source.quote), ...(record.supports || [])];
+  for (const quote of quotes) if (!locate(raw.pageText, quote)) throw new Error(`The record quotes a line that is not on the page: "${quote}". Correct the record first.`);
+  const why = stillStands(record, raw);
+  const basis = basisOf(raw);
+  // A rules file that could not be read keeps the hash it was checked with, while its address is the same.
+  if (basis.rulesSha256 === null && basis.rulesUrl === record.basis.rulesUrl) basis.rulesSha256 = record.basis.rulesSha256;
+  writeRecord(root, { ...record, by: "hand", at: pacificIso().slice(0, 10), basis });
+  console.log(`Accepted ${station}/${slug} against the page as saved ${raw.meta.modified}.${why ? ` What had changed: ${why}.` : ""} Now run: npm run pipeline -- build, npm run calendar, npm test`);
+  return null;
+}
+
 export async function main(args = process.argv.slice(2), root = ROOT) {
   const overlay = loadOverlay(root);
   const [command = "all", ...rest] = args;
   if (command === "rules") return importRules(root, overlay, rest);
+  if (command === "accept") return acceptRecord(root, rest);
   if (command === "prompt") {
     const text = extractionPrompt();
     output("text", text);
@@ -96,7 +122,7 @@ export async function main(args = process.argv.slice(2), root = ROOT) {
   }
   const order = command === "all" ? ["fetch", "diff", "validate", "build"] : [command];
   for (const name of order) {
-    if (!stages[name]) throw new Error(`Unknown stage "${name}". Use fetch, diff, validate, build, rules or prompt.`);
+    if (!stages[name]) throw new Error(`Unknown stage "${name}". Use fetch, diff, validate, build, rules, accept or prompt.`);
     await stages[name]({ root, overlay });
   }
   if (command === "all") {
