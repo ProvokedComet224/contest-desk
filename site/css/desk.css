@@ -1892,8 +1892,20 @@ section {
     padding-left: calc((100% - var(--gap)) * 5 / 12 + var(--gap));
   }
 
+  /* The notes under a live window keep a reading measure, the width of the right-hand
+     column, while their hairlines still run the full width of the page. */
+  .status-aside .status-small {
+    max-width: 38rem;
+  }
+  .status-aside .cash-hold {
+    padding-right: max(0px, 100% - 38rem);
+  }
+
   /* Footer: on the page's own split. The bloom on the left, the small print on the right
-     under one rule. */
+     under one rule. The rule runs to the right margin every other section ends on, and
+     the words under it keep their own measure. The bloom is drawn a fifth of the way into
+     its box, so the box is pulled left by that much and the petal's edge lands on the
+     margin the section labels share. */
   .foot .wrap {
     display: grid;
     grid-template-columns: var(--cols);
@@ -1904,10 +1916,12 @@ section {
     grid-column: 1;
     grid-row: 1 / span 3;
     width: 7rem;
+    margin-left: -1.45rem;
   }
   .foot-note {
     grid-column: 2;
-    max-width: 34rem;
+    max-width: none;
     margin-top: 0;
+    padding-right: max(0px, 100% - 34rem);
   }
 }
