@@ -432,6 +432,13 @@ section {
   margin-top: 0;
   border-top: 0;
 }
+/* The first notice hangs from the masthead's own hairline, with no second rule under it:
+   its words start a clear step below, and each notice keeps the brass rule at its foot. */
+.notice:first-child {
+  margin-top: 0;
+  padding-top: 0.9rem;
+  border-top: 0;
+}
 /* A link inside a notice is as tall to the thumb as a button. */
 .notice a {
   padding-block: max(0.95rem, 16px);
@@ -1439,7 +1446,12 @@ section {
   margin-top: calc(-1 * var(--s-2));
   font-weight: 400;
 }
+/* What the form could not take, set like a notice at the head of the desk: a brass hairline
+   above and below, the full width of the form, so it does not read as one more field label. */
 .form-error {
+  margin-block: var(--s-2);
+  padding-block: 0.875rem;
+  border-block: 1px solid var(--rule-strong);
   font-weight: 650;
 }
 .form-error:empty {
@@ -1672,6 +1684,21 @@ section {
   }
 }
 
+/* A phone on its side: the screen is short, so the dial card is set to fit it. The number
+   runs on one line and the card starts higher, which brings Call, Text and Copy onto the
+   screen with it. Only the single column gets this; the spread below puts its own back. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .dial {
+    padding-top: var(--s-6);
+  }
+  .phone-big .phone-number {
+    font-size: min(4rem, 11.5vw);
+  }
+  .phone-big .phone-number span {
+    display: inline;
+  }
+}
+
 /* A laptop or a tablet on its side: a spread, not a phone column. Each section sets two
    columns on one shared split, 5 to 7. The short thing sits on the left (the sentence, the
    number, the count) and the long thing runs on the right (the list). The bands still fill
@@ -1844,6 +1871,13 @@ section {
   }
   .phone-big .phone-number {
     font-size: min(7rem, 8.6vw);
+  }
+  /* A short, wide window keeps the spread's dial card, not the sideways phone's. */
+  .dial {
+    padding-top: var(--s-7);
+  }
+  .phone-big .phone-number span {
+    display: block;
   }
 
   /* Wins: the count and its buttons on the left, the list on the right, with the backup
