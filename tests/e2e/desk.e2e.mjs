@@ -703,6 +703,19 @@ for (const engine of ENGINES) {
         assert.equal(page.url(), urlBefore);
         assert.equal(await winRows(page).count(), 2);
 
+        // Return on the phone keyboard saves from the first field as well.
+        await page.locator("[data-add]").click();
+        assert.equal(await page.locator('#winform [name="value"]').getAttribute("inputmode"), "decimal", "the dollars field brings up the number keypad");
+        for (const name of ["prize", "year", "value"]) {
+          assert.equal(await page.locator(`#winform [name="${name}"]`).getAttribute("autocomplete"), "off", name);
+          assert.equal(await page.locator(`#winform [name="${name}"]`).getAttribute("enterkeyhint"), "done", name);
+        }
+        await fillForm(page, { prize: "Zoo passes" });
+        await page.locator('#winform [name="prize"]').press("Enter");
+        await page.waitForSelector("#winform", { state: "detached" });
+        assert.equal(page.url(), urlBefore);
+        assert.equal(await winRows(page).count(), 3);
+
         await page.waitForTimeout(300);
         assert.deepEqual(offOrigin(log), [], "requests that left this origin");
         const methods = [...new Set(log.requests.map((r) => r.method))];
@@ -999,13 +1012,24 @@ for (const engine of ENGINES) {
       } finally {
         await a.context.close();
       }
-      // Unreadable text in the key: the page must still open, and must not overwrite it with an empty list.
+      // Unreadable text in the key: the page must still open, keep that text aside untouched, say so once, and carry on saving.
       const b = await open(browser, { at: QUIET, stored: "{not json" });
       try {
         assert.deepEqual(b.log.page, []);
         assert.equal(await headline(b.page), "Clear to win.");
-        assert.equal(await b.page.evaluate((key) => window.localStorage.getItem(key), KEY), "{not json", "damaged storage is left for a person to recover");
-        assert.match(await text(b.page, "#notices"), /not saving/i, "and the page says it is not saving");
+        assert.equal(await b.page.evaluate(() => window.localStorage.getItem("contest-desk-kept")), "{not json", "the damaged text is kept aside exactly as it was");
+        const notices = await text(b.page, "#notices");
+        assert.match(notices, /Your saved list could not be read\. A copy of it was kept on this phone/, "and the page says so");
+        assert.equal(notices.match(/could not be read/g).length, 1, "once");
+        assert.doesNotMatch(notices, /not saving|!/i);
+        await addWin(b.page, { prize: "Movie passes", date: "2026-12-20", value: "30" });
+        assert.equal((await stored(b.page)).wins.length, 1, "a win added afterwards is saved");
+        assert.equal(await b.page.evaluate(() => window.localStorage.getItem("contest-desk-kept")), "{not json", "and saving never touches the kept copy");
+        await b.page.reload();
+        await boardDrawn(b.page);
+        assert.equal(await winRows(b.page).count(), 1);
+        assert.doesNotMatch(await text(b.page, "#notices"), /could not be read/, "the next open has a list it can read, and says nothing more");
+        assert.deepEqual(b.log.page, []);
       } finally {
         await b.context.close();
       }
@@ -1048,6 +1072,7 @@ for (const engine of ENGINES) {
         await submitForm(page);
         await page.waitForSelector("#winform", { state: "detached" });
         assert.equal(await headline(page), "On hold until March 10, 2027.", "Dec 10, 2026 plus 90 days");
+        assert.deepEqual(await page.$$eval("#today-body .status-note .nb", (runs) => runs.map((run) => run.textContent)), ["90-day"], "the wait is kept on one line");
         assert.match(await text(page, "#today-body"), /\b76 days to go\b/, "days remaining, counted from Dec 24");
         assert.equal(await page.locator("#today").getAttribute("data-state"), "hold");
         assert.equal(await page.locator("#today-body [data-edit]").count(), 0, "nothing left to ask for");
@@ -1104,6 +1129,12 @@ for (const engine of ENGINES) {
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /what you won/i, "empty prize");
         assert.equal(await page.evaluate(() => document.activeElement?.name), "prize", "focus goes to the field that is wrong");
+        const marked = () => page.$$eval("#winform [aria-invalid]", (fields) => fields.map((field) => `${field.name}:${field.getAttribute("aria-invalid")}:${field.getAttribute("aria-describedby")}`));
+        assert.deepEqual(await marked(), ["prize:true:form-error"], "and that field is marked, and tied to the words that say why");
+        assert.equal(squash(await page.locator("#winform .winform-head").textContent()), "Add a win");
+        await page.locator('#winform [name="prize"]').pressSequentially("C");
+        assert.deepEqual(await marked(), [], "the mark comes off as soon as she changes the field");
+        assert.equal(await text(page, "#form-error"), "", "and the words with it");
         await fillForm(page, { prize: "   " });
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /what you won/i, "a prize of spaces is empty");
@@ -1119,6 +1150,16 @@ for (const engine of ENGINES) {
         await fillForm(page, { value: "-5" });
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /number/i, "negative value");
+        assert.deepEqual(await marked(), ["value:true:form-error"], "only the field at fault is marked");
+        await fillForm(page, { value: "99999999999999999999999" });
+        await submitForm(page);
+        assert.match(await text(page, "#form-error"), /\$1,000,000 or less/, "a value past a million dollars is refused");
+        await fillForm(page, { date: "1900-06-01", value: "80" });
+        await submitForm(page);
+        assert.match(await text(page, "#form-error"), /too far back/i, "a date before 1950 is refused");
+        assert.deepEqual(await marked(), ["date:true:form-error"]);
+        await fillForm(page, { date: "2026-11-02", value: "-5" });
+        await submitForm(page);
         assert.equal(await page.locator("#form-error").getAttribute("role"), "alert");
         assert.equal(await page.locator("#winform").count(), 1, "the form stays open");
         assert.equal((await stored(page)).wins.length, 0, "nothing was saved while it was wrong");
@@ -1151,6 +1192,7 @@ for (const engine of ENGINES) {
         await addWin(page, { prize: "Theme park passes", station: "mix", date: "2026-06-15", value: "120" });
         await page.locator("[data-add-year]").click();
         assert.equal(await page.locator('#winform [name="year"]').isVisible(), true, "the year field shows");
+        assert.equal(squash(await page.locator("#winform .winform-head").textContent()), "Add an old win", "the form says what she asked for");
         assert.equal(await page.locator('#winform [name="date"]').isVisible(), false, "the date field is hidden");
         await fillForm(page, { prize: "Movie passes", year: "2031" });
         await submitForm(page);
@@ -1158,6 +1200,9 @@ for (const engine of ENGINES) {
         await fillForm(page, { year: "19" });
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /year/i, "a two-digit year is refused");
+        await fillForm(page, { year: "1900" });
+        await submitForm(page);
+        assert.match(await text(page, "#form-error"), /too far back/i, "a year before 1950 is refused");
         await fillForm(page, { year: "2019" });
         await submitForm(page);
         await page.waitForSelector("#winform", { state: "detached" });
@@ -1552,6 +1597,13 @@ for (const engine of ENGINES) {
         assert.equal(await page.locator("#today.is-live").count(), 1, "#today has class is-live at 8:00 AM on Jan 12, 2027");
         assert.equal(await page.locator("h1").count(), 1, "still exactly one h1");
         assert.match(await headline(page), /Names are being read/);
+        // A clock time and a phone number are each one run that cannot be split across two lines.
+        const until = await page.$$eval("#today-body .live-until .nb", (runs) => runs.map((run) => run.textContent));
+        assert.equal(until.length, 1, "the time the window runs until is kept together");
+        assert.match(until[0], /^\d{1,2}(:\d\d)? [AP]M\.$/);
+        const inSteps = await page.$$eval("#board-body .steps li .nb", (runs) => runs.map((run) => run.textContent));
+        assert.ok(inSteps.includes("(916) 866-1005"), `a number inside a step is kept together; found ${JSON.stringify(inSteps)}`);
+        assert.equal(await page.locator("#board-body .steps li .nb *").count(), 0, "and holds text only");
         const links = await page.$$eval('#today-body a[href^="tel:"]', (found) => found.map((a) => {
           // The largest box around this link that holds no other call link is its label and number.
           let node = a;
@@ -1662,6 +1714,7 @@ for (const engine of ENGINES) {
         ["2026-12-26T12:00:00-08:00", "Good afternoon."],
         ["2026-12-26T17:00:00-08:00", "Good evening."],
         ["2026-12-26T02:00:00-08:00", "Good evening."],
+        ["2026-12-26T04:00:00-08:00", "Good morning."],
       ]) {
         const { context, page } = await open(browser, { at, context: { timezoneId: "Asia/Tokyo" } });
         try {
@@ -1687,6 +1740,22 @@ for (const engine of ENGINES) {
             assert.doesNotMatch(notices, /out of date/i, at);
           }
           assert.match(notices, /Preview/, "a previewed moment is marked as a preview");
+        } finally {
+          await context.close();
+        }
+      }
+      // A preview value that is not a usable moment is ignored: the whole desk, as of now.
+      for (const at of ["275760-09-13", "1900-01-01T08:00:00-08:00", "9999-12-31", "tomorrow"]) {
+        const { context, page, log } = await open(browser, { at });
+        try {
+          assert.doesNotMatch(await text(page, "#notices"), /Preview/, at);
+          for (const id of ["today-body", "coming-body", "dial-body", "board-body", "wins-body"]) {
+            assert.ok((await text(page, `#${id}`)).length > 20, `${at}: #${id} has content`);
+          }
+          assert.match(await text(page, "#board-body"), /last checked/i, at);
+          assert.equal(await page.locator("[data-add]").count(), 1, `${at}: the wins list is there`);
+          assert.equal(await text(page, "#dateline"), new Intl.DateTimeFormat("en-US", { timeZone: "America/Los_Angeles", weekday: "long", month: "long", day: "numeric" }).format(new Date()), `${at}: the date is today's`);
+          assert.deepEqual(log.page, [], at);
         } finally {
           await context.close();
         }

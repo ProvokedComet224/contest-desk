@@ -10,13 +10,22 @@
 //
 // A list written by a newer desk than this one is shown but never cleaned and never
 // written back (see createStore), because this desk cannot know what the new fields mean.
+//
+// Saved text that cannot be read at all (not JSON, or not a list of wins in any shape this
+// desk has written) is copied to KEPT_KEY as it stands before anything is written over it.
 
 import { isYmd } from "./time.js";
 
 export const KEY = "contest-desk";
+// Where saved text that could not be read is put aside, untouched, before a new list is started.
+export const KEPT_KEY = "contest-desk-kept";
 export const VERSION = 1;
 
 export const STATIONS = ["now", "knci", "mix", "other"];
+
+/** The earliest year a win can be dated, and the most a prize can be said to be worth. */
+export const FIRST_YEAR = 1950;
+export const MAX_VALUE = 1000000;
 
 export function emptyState() {
   return { v: VERSION, wins: [], checks: {}, starters: [], board: null, boardSavedAt: null };
@@ -35,7 +44,7 @@ export function cleanWin(raw) {
   if (!prize) return null;
   const date = isYmd(raw.date) ? raw.date : null;
   const yearNumber = Number(raw.year);
-  const year = !date && Number.isInteger(yearNumber) && yearNumber >= 1950 && yearNumber <= 2100 ? yearNumber : null;
+  const year = !date && Number.isInteger(yearNumber) && yearNumber >= FIRST_YEAR && yearNumber <= 2100 ? yearNumber : null;
   let value = null;
   if (raw.value !== null && raw.value !== undefined && raw.value !== "") {
     const number = Number(raw.value);
@@ -51,6 +60,43 @@ export function cleanWin(raw) {
     value,
     confirm: raw.confirm === true,
   };
+}
+
+// ---- the win form ------------------------------------------------------------
+
+/**
+ * Check what she typed into the win form. `fields` is the form's text as it stands:
+ * { prize, station, yearOnly, date, year, value }. `today` is the Pacific day, { ymd, y }.
+ * Returns { win } when it can be saved, or { error, focus } with the words to show and the
+ * name of the field at fault.
+ */
+export function readWin(fields, today) {
+  const prize = String(fields.prize || "").trim();
+  if (!prize) return { error: "Say what you won, in a few words.", focus: "prize" };
+  let date = null;
+  let year = null;
+  if (fields.yearOnly) {
+    const yearText = String(fields.year || "").trim();
+    year = /^\d{4}$/.test(yearText) ? Number(yearText) : NaN;
+    if (!Number.isInteger(year) || year > today.y) return { error: `Enter the year as four digits, ${today.y} or earlier.`, focus: "year" };
+    if (year < FIRST_YEAR) return { error: `That year is too far back. Enter ${FIRST_YEAR} or later.`, focus: "year" };
+    // A win from this year can still be holding her, and a wait can only be counted from a date.
+    if (year === today.y) return { error: "For a win this year, pick the date so the wait can be counted.", focus: "year" };
+  } else {
+    date = String(fields.date || "");
+    if (!isYmd(date)) return { error: "Pick the date you won, or tick the box if you only remember the year.", focus: "date" };
+    if (date > today.ymd) return { error: "That date is still ahead. Pick today or earlier.", focus: "date" };
+    if (date < `${FIRST_YEAR}-01-01`) return { error: `That date is too far back. Pick a date in ${FIRST_YEAR} or later.`, focus: "date" };
+  }
+  const valueText = String(fields.value || "").replace(/[$,\s]/g, "");
+  let value = null;
+  if (valueText !== "") {
+    // Plain digits with at most one decimal point. Nothing else is read as a number.
+    value = /^(?:\d+\.?\d*|\.\d+)$/.test(valueText) ? Number(valueText) : NaN;
+    if (!Number.isFinite(value)) return { error: "Enter the value as a number, like 120, or leave it blank.", focus: "value" };
+    if (value > MAX_VALUE) return { error: "That value is too large. Enter $1,000,000 or less, or leave it blank.", focus: "value" };
+  }
+  return { win: { prize, station: String(fields.station || "now"), date, year, value } };
 }
 
 const MIGRATIONS = {
@@ -79,6 +125,32 @@ export function migrate(stored) {
   };
 }
 
+/** Is this stored value a list in a shape some desk has written: a bare list, or an object whose wins are a list? */
+export function isReadable(stored) {
+  if (Array.isArray(stored)) return true;
+  if (!stored || typeof stored !== "object") return false;
+  return stored.wins === undefined || Array.isArray(stored.wins);
+}
+
+/**
+ * Put text that could not be read aside, exactly as it is, and return the key it is under.
+ * A copy kept earlier is never written over: a second damaged list goes beside the first.
+ * Throws when it cannot be kept, so the caller never writes over the only copy.
+ */
+export function keepAside(storage, text) {
+  for (let n = 1; n <= 20; n += 1) {
+    const key = n === 1 ? KEPT_KEY : `${KEPT_KEY}-${n}`;
+    const have = storage.getItem(key);
+    if (have === text) return key;
+    if (have === null || have === undefined) {
+      storage.setItem(key, text);
+      if (storage.getItem(key) !== text) throw new Error("not kept");
+      return key;
+    }
+  }
+  throw new Error("no room to keep it");
+}
+
 /** Was this stored value written by a desk newer than this one? */
 export function isNewer(stored) {
   return Boolean(stored) && typeof stored === "object" && !Array.isArray(stored) && Number.isInteger(stored.v) && stored.v > VERSION;
@@ -92,12 +164,15 @@ export function isNewer(stored) {
  *   newer        true when the stored list was written by a newer desk than this one. It is
  *                shown, but never cleaned and never written, so an old copy of the page
  *                cannot damage what the new one saved. `persistent` is false then too.
+ *   damaged      true when the saved text could not be read. It was copied to KEPT_KEY as it
+ *                stood, and this desk started a new list in its place.
  *   save()       write the state. Returns false when it was not kept.
  *   sync()       take in what another tab saved. Returns true when the state changed.
  */
 export function createStore(storage) {
   let persistent = true;
   let newer = false;
+  let damaged = false;
   let state;
   // The exact text this tab last read from or wrote to the key. Anything else found there
   // was put there by another tab.
@@ -112,13 +187,32 @@ export function createStore(storage) {
   try {
     if (!storage) throw new Error("no storage");
     const text = storage.getItem(KEY);
-    const stored = text ? JSON.parse(text) : null;
+    let stored = null;
+    if (text) {
+      let readable = false;
+      try {
+        stored = JSON.parse(text);
+        readable = stored === null || isReadable(stored);
+      } catch (error) {
+        readable = false;
+      }
+      if (!readable) {
+        // Kept aside first. If that fails, this throws and nothing is written over the text.
+        keepAside(storage, text);
+        damaged = true;
+        stored = null;
+      }
+    }
     state = migrate(stored);
     lastText = text ?? null;
     if (isNewer(stored)) {
       newer = true;
       persistent = false;
     } else {
+      // A win this desk cannot read (one with no prize) is left out of what it writes, so
+      // the text is kept aside as it was before the first write.
+      const had = Array.isArray(stored) ? stored.length : Array.isArray(stored?.wins) ? stored.wins.length : 0;
+      if (state.wins.length < had) keepAside(storage, text);
       // Prove we can write, so a full or blocked store is noticed now and not on her first win.
       write();
     }
@@ -135,6 +229,9 @@ export function createStore(storage) {
     },
     get newer() {
       return newer;
+    },
+    get damaged() {
+      return damaged;
     },
     save() {
       if (!persistent) return false;

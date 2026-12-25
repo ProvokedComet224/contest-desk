@@ -8,10 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { addDays, addMonths, daysBetween, dowOf, pacificInstant, pacificParts, sayTime, splitSpan } from "../site/js/time.js";
+import { addDays, addMonths, daysBetween, dowOf, greeting, keepRuns, pacificInstant, pacificParts, previewMoment, sayTime, splitSpan } from "../site/js/time.js";
 import { cashRule, clearDate, eligibility, isUndated, tierFor, winDay, yearTotal } from "../site/js/rules.js";
 import { agenda, cleanBoard, contestStatus, liveNow, nextUp, sayDays, sayTimes, spansOn } from "../site/js/windows.js";
-import { KEY, acceptStarter, cleanWin, createStore, importWins, exportWins, migrate, readStarter } from "../site/js/store.js";
+import { KEPT_KEY, KEY, acceptStarter, cleanWin, createStore, importWins, exportWins, migrate, readStarter, readWin } from "../site/js/store.js";
 import { isStationPath, parseTerms, safePath, scanText } from "../scripts/privacy-check.mjs";
 import { DATA, NOT_SAVED, PLACEHOLDER, checkShell, listFiles, readShell, shellVersion, stamp } from "../scripts/stamp-sw.mjs";
 
@@ -650,11 +650,154 @@ test("with storage unavailable the desk keeps working in memory", () => {
   assert.equal(createStore(undefined).persistent, false);
 });
 
-test("unreadable stored data is never overwritten", () => {
+test("unreadable stored data is kept aside before a new list is started, and never lost", () => {
+  // Not JSON at all: the text is copied, untouched, and the desk carries on saving.
   const storage = fakeStorage({ [KEY]: "{not json" });
   const store = createStore(storage);
-  assert.equal(store.persistent, false);
-  assert.equal(storage.data[KEY], "{not json");
+  assert.equal(store.damaged, true);
+  assert.equal(store.persistent, true);
+  assert.equal(storage.data[KEPT_KEY], "{not json", "the damaged text is kept exactly as it was");
+  assert.deepEqual(JSON.parse(storage.data[KEY]).wins, [], "and a new list is started");
+  store.state.wins.push(cleanWin({ id: "w1", prize: "Concert tickets", station: "now", date: "2026-12-20", value: 80 }));
+  assert.equal(store.save(), true);
+  assert.equal(storage.data[KEPT_KEY], "{not json", "a save never touches the kept copy");
+  // The next time she opens the desk the list reads cleanly, and nothing more is said.
+  const again = createStore(storage);
+  assert.equal(again.damaged, false);
+  assert.equal(again.state.wins.length, 1);
+
+  // The wrong shape: JSON, but not a list of wins in any form this desk has written.
+  for (const text of ['"hello"', "5", "true", '{"v":1,"wins":"lots"}', '{"v":1,"wins":{"a":1}}']) {
+    const odd = fakeStorage({ [KEY]: text });
+    const made = createStore(odd);
+    assert.equal(made.damaged, true, text);
+    assert.equal(odd.data[KEPT_KEY], text, text);
+    assert.equal(made.persistent, true, text);
+  }
+  // A plain empty or older shape is not damage.
+  for (const text of ["null", "{}", "[]", '[{"prize":"Tickets"}]', JSON.stringify({ v: 1, wins: [] })]) {
+    const fine = fakeStorage({ [KEY]: text });
+    assert.equal(createStore(fine).damaged, false, text);
+    assert.equal(KEPT_KEY in fine.data, false, text);
+  }
+
+  // A copy kept earlier is never written over: a second damaged list goes beside it.
+  const twice = fakeStorage({ [KEY]: "{second", [KEPT_KEY]: "{first" });
+  assert.equal(createStore(twice).damaged, true);
+  assert.equal(twice.data[KEPT_KEY], "{first");
+  assert.equal(twice.data[`${KEPT_KEY}-2`], "{second");
+  // The same damaged text met again is not copied twice.
+  twice.data[KEY] = "{first";
+  createStore(twice);
+  assert.deepEqual(Object.keys(twice.data).sort(), [KEY, KEPT_KEY, `${KEPT_KEY}-2`].sort());
+
+  // If the copy cannot be kept, nothing is written over the damaged text.
+  const full = {
+    data: { [KEY]: "{not json" },
+    getItem(k) { return k in this.data ? this.data[k] : null; },
+    setItem() { throw new Error("full"); },
+  };
+  const stuck = createStore(full);
+  assert.equal(stuck.persistent, false);
+  assert.equal(stuck.save(), false);
+  assert.equal(full.data[KEY], "{not json");
+
+  // A list that reads, but holds a win this desk has to leave out, is kept aside too, quietly.
+  const text = JSON.stringify({ v: 1, wins: [{ id: "a", prize: "Tickets", station: "now", date: "2026-05-02", value: 50 }, { id: "b", prize: 7 }] });
+  const part = fakeStorage({ [KEY]: text });
+  const partly = createStore(part);
+  assert.equal(partly.damaged, false);
+  assert.equal(partly.state.wins.length, 1);
+  assert.equal(part.data[KEPT_KEY], text);
+});
+
+test("the win form refuses what cannot be right, and names the field at fault", () => {
+  const today = { ymd: "2026-12-24", y: 2026 };
+  const base = { prize: "Concert tickets", station: "now", yearOnly: false, date: "2026-11-02", year: "", value: "" };
+  const read = (changes) => readWin({ ...base, ...changes }, today);
+  assert.deepEqual(read({}), { win: { prize: "Concert tickets", station: "now", date: "2026-11-02", year: null, value: null } });
+  assert.equal(read({ prize: "   " }).focus, "prize");
+  // Dates: a real day, not ahead of today, and not before 1950.
+  assert.equal(read({ date: "2026-12-24" }).win.date, "2026-12-24");
+  assert.equal(read({ date: "2026-12-25" }).focus, "date");
+  assert.match(read({ date: "2026-12-25" }).error, /still ahead/);
+  assert.equal(read({ date: "1950-01-01" }).win.date, "1950-01-01");
+  assert.equal(read({ date: "1949-12-31" }).focus, "date");
+  assert.match(read({ date: "1900-06-01" }).error, /too far back/);
+  assert.equal(read({ date: "2026-02-30" }).focus, "date");
+  assert.equal(read({ date: "" }).focus, "date");
+  // Years: four digits, 1950 to last year.
+  assert.equal(read({ yearOnly: true, year: "2019" }).win.year, 2019);
+  assert.equal(read({ yearOnly: true, year: "2019" }).win.date, null);
+  assert.equal(read({ yearOnly: true, year: "1950" }).win.year, 1950);
+  for (const year of ["1949", "1900", "19", "2027", "2026", "", "20x9", "2019.5"]) assert.equal(read({ yearOnly: true, year }).focus, "year", year);
+  assert.match(read({ yearOnly: true, year: "1900" }).error, /too far back/);
+  // Values: plain dollars, up to a million, or blank.
+  assert.equal(read({ value: "$1,080.50" }).win.value, 1080.5);
+  assert.equal(read({ value: " 120 " }).win.value, 120);
+  assert.equal(read({ value: "0" }).win.value, 0);
+  assert.equal(read({ value: "1000000" }).win.value, 1000000);
+  for (const value of ["1000000.01", "99999999999999999999999", "1e99"]) assert.equal(read({ value }).focus, "value", value);
+  assert.match(read({ value: "99999999999999999999999" }).error, /\$1,000,000 or less/);
+  for (const value of ["abc", "-5", "1e3", "0x10", "Infinity", "1.2.3", "."]) {
+    assert.equal(read({ value }).focus, "value", value);
+    assert.match(read({ value }).error, /as a number/, value);
+  }
+  // Nothing the form says shouts.
+  for (const changes of [{ prize: "" }, { date: "1900-01-01" }, { date: "2030-01-01" }, { value: "x" }, { value: "2000000" }, { yearOnly: true, year: "1900" }, { yearOnly: true, year: "2026" }]) {
+    assert.doesNotMatch(read(changes).error, /!/);
+  }
+});
+
+test("the greeting follows the Pacific hour: morning from 4, afternoon from noon, evening from 5", () => {
+  const said = (iso) => greeting(at(iso).h);
+  assert.equal(said("2026-12-26T03:59:00-08:00"), "Good evening.");
+  assert.equal(said("2026-12-26T04:00:00-08:00"), "Good morning.");
+  assert.equal(said("2026-12-26T11:59:00-08:00"), "Good morning.");
+  assert.equal(said("2026-12-26T12:00:00-08:00"), "Good afternoon.");
+  assert.equal(said("2026-12-26T16:59:00-08:00"), "Good afternoon.");
+  assert.equal(said("2026-12-26T17:00:00-08:00"), "Good evening.");
+  assert.equal(said("2026-12-26T01:00:00-08:00"), "Good evening.");
+  // The hour is California's, in summer too, whatever the device says.
+  assert.equal(said("2027-07-01T11:30:00Z"), "Good morning.");
+  assert.equal(said("2027-07-01T10:30:00Z"), "Good evening.");
+});
+
+test("a preview moment is used only when it is a plain date or time between 2020 and 2100", () => {
+  assert.equal(previewMoment("2027-01-12T08:00:00-08:00"), Date.parse("2027-01-12T08:00:00-08:00"));
+  assert.equal(previewMoment("2027-01-12"), Date.UTC(2027, 0, 12));
+  for (const value of ["275760-09-13", "1999-12-31", "2019-12-31T23:59:59Z", "2101-01-01T00:00:00Z", "9999-12-31", "hello", "", "5", "2027", "2027-13-45", "2027-01-12junk", null, undefined, 1799769600000]) {
+    assert.equal(previewMoment(value), null, String(value));
+  }
+  // Whatever is let through can be drawn: the day it names and the days around it are real days.
+  for (const value of ["2020-01-01T00:00:00Z", "2100-12-31T23:59:59Z"]) {
+    const p = pacificParts(new Date(previewMoment(value)));
+    assert.match(addDays(p.ymd, 7), /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(Number.isFinite(pacificInstant(p.ymd, p.minutes).getTime()));
+  }
+});
+
+test("phone numbers, clock times and waits are marked to stay on one line, and no word is changed", () => {
+  const kept = (text) => keepRuns(text).filter((part) => part.keep).map((part) => part.text);
+  assert.deepEqual(kept(`This window runs until about ${sayTime(8 * 60 + 15)}. Call opens your dialer.`), ["8:15 AM."]);
+  assert.deepEqual(kept("Board last checked Thursday, December 24 at 9:40 PM."), ["9:40 PM."]);
+  assert.deepEqual(kept("About 8 AM, 10 AM and 2 PM"), ["8 AM", "10 AM", "2 PM"]);
+  assert.deepEqual(kept("Call (916) 866-1005. Or 1-800-850-1051, or 916-999-9696."), ["(916) 866-1005", "1-800-850-1051", "916-999-9696"]);
+  assert.deepEqual(kept("Concert tickets started a 90-day wait."), ["90-day"]);
+  assert.deepEqual(kept("a 30-day wait, a 6-month wait, a 12-month wait"), ["30-day", "6-month", "12-month"]);
+  assert.deepEqual(kept("Clear to win. Text WIN to 91686 before noon on 2026-12-24 for $1,000."), []);
+  assert.deepEqual(kept("5 Amazing prizes and 100 pm"), []);
+  // Every wait the rules can name is caught, the way the page words it.
+  for (const value of [50, 300, 700, 5000]) {
+    const words = tierFor(value).words.replace(" ", "-").replace(/s$/, "");
+    assert.deepEqual(kept(`Started a ${words} wait.`), [words]);
+  }
+  // Every phone number on the board is caught as the board shows it.
+  for (const phone of Object.values(live.phones)) assert.deepEqual(kept(`Call ${phone.show} now.`), [phone.show]);
+  for (const text of ["", "Plain words.", "Call (916) 866-1005 at 8:15 AM <b>now</b> & then"]) {
+    assert.equal(keepRuns(text).map((part) => part.text).join(""), text);
+  }
+  assert.deepEqual(keepRuns(null), []);
 });
 
 test("export then import brings the list back, without doubling it", () => {

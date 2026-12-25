@@ -139,6 +139,50 @@ export function sayInstant(date) {
   return `${sayDay(p.ymd)} at ${sayTime(p.minutes)}`;
 }
 
+/** "Good morning." from 4 AM, "Good afternoon." from noon, "Good evening." from 5 PM, by the Pacific hour. */
+export function greeting(hour) {
+  if (hour >= 4 && hour < 12) return "Good morning.";
+  if (hour >= 12 && hour < 17) return "Good afternoon.";
+  return "Good evening.";
+}
+
+// Runs that must not be split across two lines: a phone number, a clock time, "90-day".
+const RUNS = /(?:\(\d{3}\) ?|\b(?:1-)?\d{3}-)\d{3}-\d{4}\b|\b\d{1,2}(?::\d{2})? ?[AaPp]\.?[Mm]\b\.?|\b\d+-(?:day|month)\b/g;
+
+/**
+ * Text as a list of parts, each { text, keep }. `keep` is true for a run that has to stay
+ * on one line. The parts joined together are always the text that came in.
+ */
+export function keepRuns(text) {
+  const value = String(text ?? "");
+  const parts = [];
+  let from = 0;
+  for (const match of value.matchAll(RUNS)) {
+    if (match.index > from) parts.push({ text: value.slice(from, match.index), keep: false });
+    parts.push({ text: match[0], keep: true });
+    from = match.index + match[0].length;
+  }
+  if (from < value.length) parts.push({ text: value.slice(from), keep: false });
+  return parts;
+}
+
+// ---- a preview moment ------------------------------------------------------
+
+const PREVIEW_FROM = Date.UTC(2020, 0, 1);
+const PREVIEW_TO = Date.UTC(2101, 0, 1);
+
+/**
+ * The instant named by ?at= in the address, in milliseconds, or null. Anything that is not
+ * a plain date or date and time between 2020 and 2100 is ignored, so a mistyped or absurd
+ * value shows the desk as of now and never a page that cannot be drawn.
+ */
+export function previewMoment(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}(?:$|T)/.test(value)) return null;
+  const time = Date.parse(value);
+  if (!Number.isFinite(time) || time < PREVIEW_FROM || time >= PREVIEW_TO) return null;
+  return time;
+}
+
 /** Split a span of milliseconds into days, hours, minutes and seconds. Never negative. */
 export function splitSpan(ms) {
   const total = Math.max(0, Math.floor(ms / 1000));

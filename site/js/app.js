@@ -4,12 +4,12 @@
 // number are show it, copy it, open the dialer (tel:) and open a blank message (sms:).
 
 import {
-  addDays, daysBetween, pacificParts, sayDay, sayInstant, sayMonthShort, sayShortDay, sayTime,
-  sayWeekdayShort, splitSpan,
+  addDays, daysBetween, greeting, keepRuns, pacificParts, previewMoment, sayDay, sayInstant, sayMonthShort,
+  sayShortDay, sayTime, sayWeekdayShort, splitSpan,
 } from "./time.js";
 import { GROUP_STATIONS, cashRule, clearDate, eligibility, hasValue, isUndated, sortWins, tierFor, yearTotal } from "./rules.js";
 import { agenda, cleanBoard, contestStatus, isConfirmed, isRange, liveNow, nextUp, sayDays, sayTimes } from "./windows.js";
-import { KEY, acceptStarter, cleanWin, createStore, exportWins, importWins, newId, readStarter } from "./store.js";
+import { FIRST_YEAR, KEY, acceptStarter, cleanWin, createStore, exportWins, importWins, newId, readStarter, readWin } from "./store.js";
 import { HOLD_TYPE, feedAddresses, holdCalendar, holdFileName } from "./ics.js";
 
 const STALE_AFTER_DAYS = 3;
@@ -49,6 +49,31 @@ function extLink(url, text, className = "") {
   const href = safeUrl(url);
   if (!href) return "";
   return `<a class="${className}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+}
+
+/**
+ * Keep every phone number, clock time and "90-day" in what was just drawn on one line.
+ * The words do not change. Each run is moved, as text, into a span of its own, so nothing
+ * the board says is ever read as markup.
+ */
+function keepTogether(root) {
+  if (!root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const node of nodes) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(".nb, #winform, #countdown, noscript")) continue;
+    const parts = keepRuns(node.data);
+    if (!parts.some((part) => part.keep)) continue;
+    node.replaceWith(...parts.map((part) => {
+      if (!part.keep) return document.createTextNode(part.text);
+      const span = document.createElement("span");
+      span.className = "nb";
+      span.textContent = part.text;
+      return span;
+    }));
+  }
 }
 
 /** "+19168661005" becomes ["916", "866-1005"], for setting the number large on two lines. */
@@ -110,10 +135,10 @@ const ui = {
 
 // A preview clock, for looking at the desk as it will be at another moment:
 //   ?at=2027-01-12T08:00:00-08:00
+// A value that is not a usable moment is ignored, and the desk shows now.
 const previewAt = (() => {
-  const value = new URLSearchParams(location.search).get("at");
-  const time = value ? Date.parse(value) : NaN;
-  return Number.isFinite(time) ? time - Date.now() : null;
+  const time = previewMoment(new URLSearchParams(location.search).get("at"));
+  return time === null ? null : time - Date.now();
 })();
 const nowDate = () => new Date(Date.now() + (previewAt ?? 0));
 
@@ -245,6 +270,9 @@ function renderNotices(p) {
   if (board.skipped) {
     notes.push('<p class="notice"><strong>Part of the contest board could not be read.</strong> The rest is shown as usual. If something seems to be missing, the station\'s own page has it.</p>');
   }
+  if (store.damaged) {
+    notes.push('<p class="notice"><strong>Your saved list could not be read.</strong> A copy of it was kept on this phone, and the desk has started a new list. If you have a backup file, Import brings your wins back. <a href="#wins" data-jump="wins">Go to your wins</a></p>');
+  }
   if (store.newer) {
     notes.push('<p class="notice"><strong>This copy of the desk is older than your list.</strong> Your wins are safe and shown below, but nothing you change here will be kept. Close the desk and open it again to get the new one.</p>');
   } else if (!store.persistent) {
@@ -260,16 +288,11 @@ function renderNotices(p) {
   if (html !== ui.notices) {
     ui.notices = html;
     $("notices").innerHTML = html;
+    keepTogether($("notices"));
   }
 }
 
 // ---- 1. Today ------------------------------------------------------------
-
-function greeting(p) {
-  if (p.h >= 5 && p.h < 12) return "Good morning.";
-  if (p.h >= 12 && p.h < 17) return "Good afternoon.";
-  return "Good evening.";
-}
 
 function statusParts(p) {
   const wins = state.wins;
@@ -537,7 +560,7 @@ function renderToday(p) {
       ${nextHtml}`;
   } else {
     html = `
-      <p class="greeting">${esc(greeting(p))}</p>
+      <p class="greeting">${esc(greeting(p.h))}</p>
       <h1 id="today-head" class="status">${headHtml}</h1>
       <p class="status-note">${status.note}</p>
       ${action}
@@ -549,6 +572,7 @@ function renderToday(p) {
   }
   html += `<p class="checked">${esc(checkedLine(p))}</p>`;
   $("today-body").innerHTML = html;
+  keepTogether($("today-body"));
   ui.countdownTarget = next ? next.instant : null;
 }
 
@@ -626,6 +650,7 @@ function renderComing(p) {
   }
   parts.push(`<p class="checked">${esc(checkedLine(p))}</p>`);
   $("coming-body").innerHTML = parts.join("");
+  keepTogether($("coming-body"));
 }
 
 // ---- 3. Dial card --------------------------------------------------------
@@ -665,6 +690,7 @@ function renderDial(p) {
   }
   parts.push(`<p class="checked">${esc(checkedLine(p))}</p>`);
   $("dial-body").innerHTML = parts.join("");
+  keepTogether($("dial-body"));
 }
 
 // ---- 4. Contest board ----------------------------------------------------
@@ -745,7 +771,9 @@ function renderBoard(p) {
   }
   parts.push(`<p class="checked">${esc(checkedLine(p))}</p>`);
   $("board-body").innerHTML = parts.join("");
+  keepTogether($("board-body"));
   $("foot-checked").textContent = checkedLine(p);
+  keepTogether($("foot-checked"));
 }
 
 // ---- 5. Wins -------------------------------------------------------------
@@ -772,22 +800,22 @@ function winForm(win, p) {
     .join("");
   return `
     <form class="winform" id="winform" novalidate>
-      <h3 class="winform-head">${editing ? "Edit this win" : "Add a win"}</h3>
+      <h3 class="winform-head">${editing ? "Edit this win" : yearOnly ? "Add an old win" : "Add a win"}</h3>
       <label class="field">
         <span class="field-label">What you won</span>
-        <input type="text" name="prize" maxlength="140" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" value="${esc(win?.prize || "")}">
+        <input type="text" name="prize" maxlength="140" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="${esc(win?.prize || "")}">
       </label>
       <label class="field">
         <span class="field-label">Station</span>
-        <select name="station">${stationOptions}</select>
+        <select name="station" autocomplete="off">${stationOptions}</select>
       </label>
       <label class="field"${yearOnly ? " hidden" : ""} data-date-field>
         <span class="field-label">Date you won</span>
-        <input type="date" name="date" max="${esc(p.ymd)}" value="${esc(win?.date || (editing ? "" : p.ymd))}">
+        <input type="date" name="date" min="${FIRST_YEAR}-01-01" max="${esc(p.ymd)}" autocomplete="off" value="${esc(win?.date || (editing ? "" : p.ymd))}">
       </label>
       <label class="field"${yearOnly ? "" : " hidden"} data-year-field>
         <span class="field-label">Year you won</span>
-        <input type="text" name="year" inputmode="numeric" maxlength="4" autocomplete="off" value="${esc(win?.year || "")}">
+        <input type="text" name="year" inputmode="numeric" maxlength="4" autocomplete="off" enterkeyhint="done" value="${esc(win?.year || "")}">
       </label>
       <label class="check check-inline"><input type="checkbox" name="yearOnly"${yearOnly ? " checked" : ""}><span>I only remember the year</span></label>
       <label class="field">
@@ -877,40 +905,48 @@ function renderWins(p) {
       </div>
     </div>`);
   $("wins-body").innerHTML = parts.join("");
+  keepTogether($("wins-body"));
 }
 
 function readForm(form, p) {
   const data = new FormData(form);
-  const prize = String(data.get("prize") || "").trim();
-  if (!prize) return { error: "Say what you won, in a few words.", focus: "prize" };
-  const yearOnly = data.get("yearOnly") === "on";
-  let date = null;
-  let year = null;
-  if (yearOnly) {
-    year = Number(String(data.get("year") || "").trim());
-    if (!Number.isInteger(year) || year < 1950 || year > p.y) return { error: `Enter the year as four digits, ${p.y} or earlier.`, focus: "year" };
-    // A win from this year can still be holding her, and a wait can only be counted from a date.
-    if (year === p.y) return { error: "For a win this year, pick the date so the wait can be counted.", focus: "year" };
-  } else {
-    date = String(data.get("date") || "");
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Pick the date you won, or tick the box if you only remember the year.", focus: "date" };
-    if (date > p.ymd) return { error: "That date is still ahead. Pick today or earlier.", focus: "date" };
+  const field = (name) => String(data.get(name) || "");
+  return readWin({
+    prize: field("prize"),
+    station: field("station"),
+    yearOnly: data.get("yearOnly") === "on",
+    date: field("date"),
+    year: field("year"),
+    value: field("value"),
+  }, p);
+}
+
+/** Take the mark off any field that was refused, and the words that went with it. */
+function clearFault(form) {
+  for (const field of form.querySelectorAll("[aria-invalid]")) {
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
   }
-  const valueText = String(data.get("value") || "").replace(/[$,\s]/g, "");
-  let value = null;
-  if (valueText !== "") {
-    value = Number(valueText);
-    if (!Number.isFinite(value) || value < 0) return { error: "Enter the value as a number, like 120, or leave it blank.", focus: "value" };
-  }
-  return { win: { prize, station: String(data.get("station") || "now"), date, year, value } };
+  const line = $("form-error");
+  if (line) line.textContent = "";
+}
+
+/** Say why the win was not saved, mark the field at fault and put her in it. */
+function showFault(form, result) {
+  clearFault(form);
+  $("form-error").textContent = result.error;
+  const field = form.elements[result.focus];
+  if (!field) return;
+  field.setAttribute("aria-invalid", "true");
+  field.setAttribute("aria-describedby", "form-error");
+  field.focus();
 }
 
 function submitWin(form) {
   const p = pacificParts(nowDate());
   const result = readForm(form, p);
   if (result.error) {
-    $("form-error").textContent = result.error;
-    form.elements[result.focus]?.focus();
+    showFault(form, result);
     return;
   }
   const editingId = ui.form.id;
@@ -998,7 +1034,7 @@ async function exportFile(p) {
 function situationKey(p) {
   const live = liveNow(board.windows, p).map((item) => `${item.window.id}@${item.at}`).join(",");
   const next = nextUp(board.windows, p);
-  return [p.ymd, live, next ? `${next.window.id}@${next.ymd}@${next.at}` : "", greeting(p), checkedInfo(p).old].join("|");
+  return [p.ymd, live, next ? `${next.window.id}@${next.ymd}@${next.at}` : "", greeting(p.h), checkedInfo(p).old].join("|");
 }
 
 // A redraw replaces the buttons and links inside a section, and focus on one of them would
@@ -1192,6 +1228,7 @@ document.addEventListener("change", async (event) => {
     else renderToday(pacificParts(nowDate()));
   } else if (target.name === "yearOnly" && ui.form) {
     const form = target.form;
+    clearFault(form);
     ui.form.yearOnly = target.checked;
     form.querySelector("[data-date-field]").hidden = target.checked;
     form.querySelector("[data-year-field]").hidden = !target.checked;
@@ -1235,15 +1272,10 @@ document.addEventListener("submit", (event) => {
   else say(ui.winsNote);
 });
 
-// On the phone keyboard, Return moves to the next field. Only the last field saves.
-document.addEventListener("keydown", (event) => {
-  if (event.key !== "Enter" || !event.target.matches("#winform input[type=text], #winform input[type=date]")) return;
-  const fields = [...event.target.form.querySelectorAll("input:not([type=checkbox]), select")].filter((el) => !el.closest("[hidden]"));
-  const index = fields.indexOf(event.target);
-  if (index >= 0 && index < fields.length - 1) {
-    event.preventDefault();
-    fields[index + 1].focus();
-  }
+// Return on the phone keyboard saves from any field, the same as the Save button. A field
+// that was refused loses its mark as soon as she changes it.
+document.addEventListener("input", (event) => {
+  if (event.target.matches && event.target.matches("#winform [aria-invalid]")) clearFault(event.target.form);
 });
 
 document.addEventListener("visibilitychange", () => {
@@ -1373,6 +1405,9 @@ function start() {
 
   renderAlerts();
   renderComputer();
+  // The cheat sheet and the setup steps are written in the page itself, and are set once.
+  keepTogether($("cheat"));
+  keepTogether($("setup"));
   if (!draw(true) && board !== FALLBACK_BOARD) {
     // The saved board cannot be drawn. Let it go and start from the built-in one, so the
     // station's number and her wins are on the page while a fresh board is fetched.
