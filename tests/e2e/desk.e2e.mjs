@@ -2811,7 +2811,7 @@ for (const engine of ENGINES) {
         },
         skipped: true,
         check: async (page) => assert.equal(await page.locator('[id="c-cash"]').count(), 1, "one id, one place in the page"),
-        liveCheck: async (page) => assert.deepEqual(await page.$$eval('#today-body a[href^="tel:"]', (links) => links.map((a) => a.getAttribute("href"))), ["tel:+19168661005", "tel:+18008501051"]),
+        liveCheck: async (page) => assert.deepEqual(await page.$$eval('#today-body a[href^="tel:"]', (links) => links.map((a) => a.getAttribute("href"))), ["tel:+19168661005", "tel:+18008501051", "tel:+19169999696"], "a known station missing from the board still gets its verified number"),
       },
     };
     for (const [name, bad] of Object.entries(BAD_BOARDS)) {
