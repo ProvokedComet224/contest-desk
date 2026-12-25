@@ -1,0 +1,1414 @@
+/* Contest Desk
+   A catalog page, hung from the left. Plaster, linen and walnut by day; espresso,
+   charcoal and brass in the evening. One accent (moss), one motif (the moonflower),
+   one loud thing (the number). See DESIGN.md. */
+
+/* ---- type ---------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Newsreader";
+  src: url("../fonts/newsreader.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Newsreader";
+  src: url("../fonts/newsreader-italic.woff2") format("woff2");
+  font-weight: 200 800;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../fonts/hanken-grotesk.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ---- tokens -------------------------------------------------------------- */
+
+:root {
+  color-scheme: light dark;
+
+  /* materials, morning */
+  --plaster: #efe9de;
+  --warm-white: #f9f5ee;
+  --linen: #e3d9c8;
+  --oat: #cbbda4;
+  --stone: #5f564b;
+  --walnut: #33241a;
+  --moss: #39432f;
+  --brass: #a07f3e;
+  --brass-ink: #6f531a;
+
+  /* materials, evening */
+  --espresso: #1c1613;
+  --cocoa: #251e1a;
+  --charcoal: #2c2825;
+  --ember: #120e0c;
+  --parchment: #eadfcd;
+  --dusk: #baad98;
+  --brass-lit: #cda965;
+
+  /* roles */
+  --bg: var(--plaster);
+  --bg-lift: var(--warm-white);
+  --bg-band: var(--linen);
+  --ink: var(--walnut);
+  --ink-2: var(--stone);
+  --rule: var(--oat);
+  --rule-strong: var(--brass);
+  --accent: var(--moss);
+  --on-accent: #f4efe5;
+  --detail: var(--brass-ink);
+  --flower: var(--brass);
+  --field-line: #857a6b;
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2333241a' stroke-width='1.3'/%3E%3C/svg%3E");
+  --plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 8h16M8 0v16' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
+  --minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 8h16' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
+
+  --dial-bg: var(--moss);
+  --dial-ink: #f4efe5;
+  --dial-ink-2: #cdd1bd;
+  --dial-rule: #6c7560;
+  --dial-accent: #f4efe5;
+  --dial-on-accent: #2b3423;
+
+  --foot-bg: var(--walnut);
+  --foot-ink: #eadfcd;
+  --foot-ink-2: #c6b9a4;
+  --foot-rule: #6a5646;
+  --foot-flower: #c2a468;
+
+  /* scale */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2.5rem;
+  --s-7: 4rem;
+  --s-8: 6rem;
+  /* The margin follows the screen, not the text size, so large text keeps its room. */
+  --gutter: clamp(1rem, 6.2vw, 2rem);
+  /* A tap target grows with her text size and never drops under 48 px if she sets it small. */
+  --tap: max(3rem, 48px);
+
+  --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: "Hanken Grotesk", "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  accent-color: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--espresso);
+    --bg-lift: #2b231e;
+    --bg-band: var(--cocoa);
+    --ink: var(--parchment);
+    --ink-2: var(--dusk);
+    --rule: #43392f;
+    --rule-strong: #8f7646;
+    --accent: var(--brass-lit);
+    --on-accent: #1c1613;
+    --detail: var(--brass-lit);
+    --flower: #b08f55;
+    --field-line: #8d8170;
+    --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23eadfcd' stroke-width='1.3'/%3E%3C/svg%3E");
+
+    --dial-bg: var(--charcoal);
+    --dial-ink: var(--parchment);
+    --dial-ink-2: var(--dusk);
+    --dial-rule: #4d453d;
+    --dial-accent: var(--brass-lit);
+    --dial-on-accent: #1c1613;
+
+    --foot-bg: var(--ember);
+    --foot-ink: var(--parchment);
+    --foot-ink-2: #a99c88;
+    --foot-rule: #3a3029;
+    --foot-flower: #b08f55;
+  }
+}
+
+/* ---- base ---------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Follow the iPhone's own text size (Settings, Display & Brightness, Text Size).
+   Other browsers get the same result from the text-scale meta tag in the page head. */
+@supports (font: -apple-system-body) {
+  html {
+    font: -apple-system-body;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+h1, h2, h3, p, ol, ul, blockquote, figure, table {
+  margin: 0;
+}
+ol, ul {
+  padding: 0;
+  list-style: none;
+}
+p, li {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+strong {
+  font-weight: 650;
+}
+
+::selection {
+  background: var(--oat);
+  color: var(--walnut);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+section:focus,
+article:focus,
+li:focus {
+  outline: none;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: -6rem;
+  z-index: 10;
+  padding: var(--s-3) var(--s-4);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.skip:focus {
+  top: var(--s-3);
+}
+
+.wrap {
+  max-width: 36rem;
+  margin-inline: auto;
+  padding-left: max(var(--gutter), env(safe-area-inset-left));
+  padding-right: max(var(--gutter), env(safe-area-inset-right));
+}
+
+section {
+  padding-block: var(--s-7);
+  overflow-x: clip;
+}
+
+/* A section label: small tracked capitals, then a hairline that runs off the page's right edge. */
+.label {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+  font-family: var(--sans);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  margin-right: calc(-1 * var(--gutter));
+  background: var(--rule-strong);
+}
+
+.lede {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.2;
+  font-weight: 380;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+
+/* When the board was last checked. Said in every section that shows contest facts, quietly. */
+.checked {
+  margin-top: var(--s-5);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+/* ---- buttons and links --------------------------------------------------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-quiet {
+  background: transparent;
+  border-color: currentColor;
+  color: var(--ink);
+}
+.btn:active {
+  opacity: 0.8;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.link-armed {
+  font-weight: 750;
+  text-decoration-thickness: 2px;
+}
+
+/* A link inside a sentence keeps its place in the line but is as tall to the thumb as a button. */
+.todo a {
+  padding-block: max(0.95rem, 16px);
+  font-weight: 600;
+}
+
+/* ---- masthead ------------------------------------------------------------ */
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--s-4);
+  padding-top: calc(env(safe-area-inset-top) + var(--s-4));
+  padding-bottom: var(--s-3);
+}
+.wordmark {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+.dateline {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.02rem;
+  color: var(--ink-2);
+}
+
+.notices:empty {
+  display: none;
+}
+.notice {
+  margin-top: var(--s-3);
+  padding-block: var(--s-3);
+  border-block: 1px solid var(--rule-strong);
+  font-size: 0.98rem;
+}
+
+/* ---- 1. Today ------------------------------------------------------------ */
+
+.today {
+  padding-top: var(--s-4);
+  padding-bottom: var(--s-7);
+}
+.today .wrap {
+  display: flow-root;
+}
+
+/* The moonflower hangs off the right edge and the headline wraps beside it. Both are sized
+   from the screen's width, so the two-line headline holds at any text size. */
+.flower {
+  float: right;
+  width: min(37vw, 12rem);
+  margin: 0 calc(-1 * var(--gutter) - min(5vw, 1.75rem)) var(--s-2) var(--s-3);
+  color: var(--flower);
+  stroke: currentColor;
+  stroke-width: 1.15;
+  shape-outside: margin-box;
+}
+.today.is-live .flower {
+  display: none;
+}
+
+.greeting {
+  padding-top: var(--s-5);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.3rem;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+
+.status {
+  margin-top: var(--s-2);
+  font-family: var(--serif);
+  font-size: clamp(2.5rem, 15.5vw, 4.6rem);
+  font-weight: 370;
+  line-height: 0.97;
+  letter-spacing: -0.02em;
+}
+/* An errand, not an announcement: a size down, so it sets in two lines beside the flower. */
+.today[data-state="needs-value"]:not(.is-live) .status {
+  font-size: clamp(2rem, 11.6vw, 3.5rem);
+  line-height: 1;
+}
+/* "On hold" stays large. The date it lasts until is set as a second, quieter line. */
+.status-until {
+  display: block;
+  margin-top: 0.22em;
+  font-size: 0.46em;
+  font-style: italic;
+  font-weight: 380;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+}
+.status-note {
+  margin-top: var(--s-4);
+  max-width: 30rem;
+}
+.status-action {
+  margin-top: var(--s-4);
+}
+.cash-hold {
+  margin-top: var(--s-4);
+  padding-block: var(--s-3);
+  border-block: 1px solid var(--rule-strong);
+}
+
+.next {
+  clear: both;
+  padding-top: var(--s-6);
+}
+.next-what {
+  font-family: var(--serif);
+  font-size: 1.9rem;
+  line-height: 1.1;
+  font-weight: 380;
+  letter-spacing: -0.01em;
+}
+.next-when {
+  margin-top: var(--s-2);
+}
+.countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: min(var(--s-5), 4.6vw);
+  margin-top: var(--s-3);
+}
+.count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.count-n {
+  font-family: var(--serif);
+  font-size: min(3.5rem, 13.6vw);
+  font-weight: 340;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.count-u {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: min(1.2rem, 4.7vw);
+  color: var(--ink-2);
+}
+.next-tip {
+  margin-top: var(--s-3);
+  color: var(--ink-2);
+}
+.next-more {
+  margin-top: var(--s-2);
+}
+.next-more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+.todo {
+  margin-top: var(--s-4);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--rule);
+}
+
+/* When a window is live, Today becomes the dial. */
+.dial,
+.today.is-live {
+  --ink: var(--dial-ink);
+  --ink-2: var(--dial-ink-2);
+  --rule: var(--dial-rule);
+  --rule-strong: var(--dial-rule);
+  --accent: var(--dial-accent);
+  --on-accent: var(--dial-on-accent);
+  background: var(--dial-bg);
+  color: var(--ink);
+}
+.today.is-live {
+  padding-top: var(--s-6);
+}
+.label-live {
+  gap: var(--s-3);
+  color: var(--ink);
+}
+.label-live::after {
+  background: var(--dial-rule);
+}
+/* A filled square, the same mark the board uses for "open". It does not move. */
+.live-mark {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: currentColor;
+}
+.live-head {
+  font-size: clamp(2.4rem, 12.6vw, 3.6rem);
+  line-height: 1;
+}
+.live-rest {
+  margin-top: var(--s-4);
+  font-size: 1.2rem;
+  line-height: 1.4;
+}
+.live-phones {
+  display: grid;
+  gap: var(--s-5);
+  margin-top: var(--s-6);
+}
+.live-phones .phone + .phone {
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+.live-until {
+  margin-top: var(--s-5);
+  color: var(--ink-2);
+}
+.status-aside {
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+.rule {
+  height: 1px;
+  margin: var(--s-6) 0;
+  border: 0;
+  background: var(--rule);
+}
+
+/* ---- phone numbers ------------------------------------------------------- */
+
+.phone-label {
+  font-size: 1rem;
+  color: var(--ink-2);
+}
+.phone-number {
+  margin-top: var(--s-2);
+  font-family: var(--serif);
+  font-size: min(2.7rem, 11.2vw);
+  font-weight: 370;
+  line-height: 1;
+  letter-spacing: 0.005em;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-user-select: all;
+  user-select: all;
+}
+/* The one loud thing: readable from arm's length, for punching into a desk phone.
+   Sized from the screen's width so "866-1005" always fits on its line. */
+.phone-big .phone-number {
+  margin-top: var(--s-3);
+  font-size: min(17.5vw, 6.2rem);
+  font-weight: 350;
+  line-height: 0.94;
+}
+.phone-big .phone-number span {
+  display: block;
+  white-space: nowrap;
+}
+.phone .actions {
+  margin-top: var(--s-5);
+}
+.phone .btn {
+  flex: 1 1 auto;
+}
+.phone-plain {
+  margin-top: var(--s-3);
+  font-size: 0.95rem;
+  color: var(--ink-2);
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* ---- 2. Coming up -------------------------------------------------------- */
+
+.coming {
+  padding-top: 0;
+}
+.agenda-empty {
+  margin-top: var(--s-4);
+  max-width: 30rem;
+}
+.agenda {
+  margin-top: var(--s-5);
+}
+.agenda-day {
+  display: grid;
+  grid-template-columns: 4.6rem minmax(0, 1fr);
+  column-gap: var(--s-4);
+  padding-block: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+.agenda-date {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+.agenda-num {
+  font-family: var(--serif);
+  font-size: 3.4rem;
+  font-weight: 350;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  font-variant-numeric: lining-nums;
+}
+.agenda-dow {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.agenda-items {
+  display: grid;
+  gap: var(--s-3);
+}
+.agenda-today {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--detail);
+}
+.agenda-item,
+.possible {
+  display: grid;
+  gap: 0.2rem;
+  min-height: var(--tap);
+  text-decoration: none;
+}
+.agenda-time {
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.agenda-what {
+  margin-top: 0.15rem;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 380;
+  line-height: 1.2;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--rule-strong);
+  text-underline-offset: 0.25em;
+}
+.agenda-how {
+  margin-top: 0.2rem;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.possible {
+  padding-block: var(--s-5);
+  border-block: 1px dashed var(--rule-strong);
+}
+.agenda-empty + .possible {
+  margin-top: var(--s-5);
+}
+.possible-flag {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-1);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.possible-flag::before {
+  content: "";
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px dashed currentColor;
+}
+
+/* ---- 3. Dial card -------------------------------------------------------- */
+
+.dial {
+  padding-block: var(--s-7);
+}
+.dial-note {
+  margin-top: var(--s-4);
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+.callbacks {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+.callbacks-head {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 380;
+  line-height: 1.15;
+}
+.callbacks-lead {
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+}
+.callbacks-list {
+  margin-top: var(--s-4);
+}
+.callback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--s-3);
+  padding-block: var(--s-3) var(--s-2);
+  border-top: 1px solid var(--rule);
+}
+.callback-label {
+  flex: 0 0 100%;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+/* Sized from the screen so the longest number and its two actions share one line. */
+.callback-number {
+  font-family: var(--serif);
+  font-size: min(1.6rem, 6.4vw);
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.callback-actions {
+  display: flex;
+  gap: var(--s-3);
+}
+.callback-actions .link {
+  justify-content: center;
+}
+.callback-actions .link:last-child {
+  justify-content: flex-end;
+}
+
+/* ---- 4. Contest board ---------------------------------------------------- */
+
+/* A list in a catalog, not a stack of cards: one hairline between entries, the lead contest
+   set larger, the sister stations set smaller. */
+.board .lede {
+  margin-bottom: var(--s-5);
+}
+.entry {
+  padding-block: var(--s-5) var(--s-3);
+  border-top: 1px solid var(--rule);
+  scroll-margin-top: var(--s-4);
+}
+.entry-station {
+  font-size: 0.95rem;
+  line-height: 1.35;
+  color: var(--ink-2);
+}
+.entry-title {
+  margin-top: var(--s-1);
+  font-family: var(--serif);
+  font-size: 1.95rem;
+  font-weight: 370;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.entry-kind {
+  margin-top: var(--s-1);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--ink-2);
+}
+.entry-status {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-top: var(--s-3);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.entry-mark {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border: 1px solid currentColor;
+  background: currentColor;
+}
+[data-status="soon"] .entry-mark {
+  border-left-width: 0.3rem;
+  background: none;
+}
+[data-status="closed"] .entry-mark {
+  background: none;
+}
+[data-status="unconfirmed"] .entry-mark {
+  background: none;
+  border-style: dashed;
+}
+[data-status="closed"],
+[data-status="unconfirmed"] {
+  color: var(--ink-2);
+}
+.entry-prize {
+  margin-top: var(--s-2);
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  line-height: 1.3;
+}
+.entry-prize-none {
+  font-style: italic;
+  color: var(--ink-2);
+}
+.entry .cash-hold {
+  margin-top: var(--s-4);
+}
+.entry-names,
+.entry-fine {
+  margin-top: var(--s-4);
+  font-size: 0.97rem;
+  color: var(--ink-2);
+}
+.names {
+  font-size: 0.97rem;
+  color: var(--ink-2);
+}
+.names li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 0.4em;
+}
+.entry-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s-6);
+  margin-top: var(--s-3);
+}
+
+/* The lead contest, the one with money and dates. */
+#board-body > .entry:first-of-type {
+  padding-top: var(--s-6);
+}
+#board-body > .entry:first-of-type .entry-title {
+  margin-top: var(--s-2);
+  font-size: 2.6rem;
+  line-height: 1;
+}
+#board-body > .entry:first-of-type .entry-prize {
+  font-size: 1.45rem;
+}
+
+.group-head {
+  margin-top: var(--s-6);
+  padding-bottom: var(--s-4);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.6rem;
+  font-weight: 380;
+  line-height: 1.2;
+}
+.group-head ~ .entry .entry-title {
+  font-size: 1.55rem;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.group-head ~ .entry .entry-prize {
+  font-size: 1.15rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: var(--tap);
+  margin-top: var(--s-3);
+  font-weight: 600;
+  cursor: pointer;
+}
+/* A square box with a drawn tick, so "done" never rests on colour. */
+.check input {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin: 0;
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  background: var(--bg-lift);
+  cursor: pointer;
+}
+.check input::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.85rem;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1rem) rotate(45deg);
+  opacity: 0;
+}
+.check input:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.check input:checked::after {
+  opacity: 1;
+}
+
+/* Folds: a line of text with a plus that becomes a minus. */
+.fold {
+  border-top: 1px solid var(--rule);
+}
+.cheat .fold:last-of-type,
+.setup .fold:last-of-type {
+  border-bottom: 1px solid var(--rule);
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  min-height: max(3.5rem, 48px);
+  padding-block: var(--s-3);
+  list-style: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.fold > summary::-webkit-details-marker {
+  display: none;
+}
+.fold > summary::after {
+  content: "";
+  flex: none;
+  width: 0.95rem;
+  height: 0.95rem;
+  background: currentColor;
+  -webkit-mask: var(--plus) center / 100% 100% no-repeat;
+  mask: var(--plus) center / 100% 100% no-repeat;
+}
+.fold[open] > summary::after {
+  -webkit-mask-image: var(--minus);
+  mask-image: var(--minus);
+}
+.fold-title {
+  font-weight: 600;
+}
+.cheat .fold-title,
+.setup .fold-title {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 380;
+  line-height: 1.2;
+}
+.fold-body {
+  padding-bottom: var(--s-5);
+}
+.fold-body > p + p,
+.fold-body > ol + p,
+.fold-body > table + p {
+  margin-top: var(--s-3);
+}
+
+/* Inside a board entry the fold is quieter: no rule of its own, the sign beside the words. */
+.fold-entry {
+  margin-top: var(--s-1);
+  border-top: 0;
+}
+.fold-entry > summary {
+  justify-content: flex-start;
+  gap: 0.55rem;
+  min-height: var(--tap);
+  padding-block: 0;
+}
+.fold-entry .fold-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+}
+.fold-entry > summary::after {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+.fold-entry .fold-body {
+  padding-top: var(--s-2);
+  padding-bottom: var(--s-3);
+}
+
+.steps {
+  counter-reset: step;
+  display: grid;
+  gap: var(--s-3);
+  margin-block: var(--s-3);
+}
+.steps > li {
+  position: relative;
+  padding-left: 2.4rem;
+  counter-increment: step;
+}
+.steps > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.2rem;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.3;
+  color: var(--detail);
+  font-variant-numeric: lining-nums;
+}
+
+/* ---- 5. Wins ------------------------------------------------------------- */
+
+.wins {
+  background: var(--bg-band);
+  --rule: #bfb096;
+}
+@media (prefers-color-scheme: dark) {
+  .wins {
+    --rule: #4a3f35;
+  }
+}
+.before p {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.75rem;
+  font-weight: 380;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.before footer {
+  margin-top: var(--s-3);
+  font-size: 0.92rem;
+  color: var(--ink-2);
+}
+.year {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+.year-total {
+  font-family: var(--serif);
+  font-size: 4.4rem;
+  font-weight: 340;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+  font-variant-numeric: lining-nums;
+}
+.year-label {
+  margin-top: var(--s-3);
+}
+.year-rule {
+  margin-top: var(--s-2);
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+.wins-add {
+  align-items: center;
+  column-gap: var(--s-5);
+  margin-top: var(--s-5);
+}
+.wins-note {
+  margin-top: var(--s-3);
+  font-weight: 600;
+}
+.wins-note:empty {
+  display: none;
+}
+.wins-empty {
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-2);
+}
+.winlist {
+  margin-top: var(--s-5);
+}
+/* Prize on the left, value on the right, and everything else the full width beneath. */
+.win {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--s-4);
+  align-items: baseline;
+  padding-top: var(--s-4);
+  padding-bottom: var(--s-2);
+  border-top: 1px solid var(--rule);
+}
+.win-main {
+  display: contents;
+}
+.win-main > * {
+  grid-column: 1 / -1;
+}
+.win-main > .win-prize {
+  grid-column: 1;
+}
+.win-editing {
+  display: block;
+  padding-block: var(--s-5);
+}
+.win-prize {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 380;
+  line-height: 1.15;
+}
+.win-meta {
+  margin-top: var(--s-1);
+  color: var(--ink-2);
+}
+.win-flag {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin-top: var(--s-2);
+  font-weight: 600;
+}
+.win-flag::before {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border: 1px solid currentColor;
+  transform: rotate(45deg) translateY(-0.1rem);
+}
+.win-wait {
+  margin-top: var(--s-2);
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+.win-value {
+  grid-column: 2;
+  grid-row: 1;
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  text-align: right;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.win-value-none {
+  font-style: italic;
+  font-size: 1.1rem;
+  color: var(--ink-2);
+}
+.win-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: var(--s-5);
+  margin-top: var(--s-1);
+}
+
+.winform {
+  display: grid;
+  gap: var(--s-4);
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+.win-editing .winform {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.winform-head {
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  font-weight: 380;
+  line-height: 1.2;
+}
+.field {
+  display: grid;
+  gap: var(--s-2);
+}
+.field-label {
+  font-weight: 600;
+}
+.field-hint {
+  font-size: 0.92rem;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.field input,
+.field select {
+  width: 100%;
+  min-width: 0;
+  min-height: max(3.25rem, 48px);
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--field-line);
+  border-radius: 2px;
+  background-color: var(--bg-lift);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field input:focus-visible,
+.field select:focus-visible {
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+.field input::-webkit-date-and-time-value {
+  text-align: left;
+}
+.field select {
+  padding-right: 2.6rem;
+  background-image: var(--chevron);
+  background-position: right 0.95rem center;
+  background-size: 0.8rem auto;
+  background-repeat: no-repeat;
+}
+.check-inline {
+  margin-top: calc(-1 * var(--s-2));
+  font-weight: 400;
+}
+.form-error {
+  font-weight: 650;
+}
+.form-error:empty {
+  display: none;
+}
+.form-error::before {
+  content: "Check this: ";
+}
+
+.backup {
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--rule);
+}
+.backup-head {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 380;
+  line-height: 1.2;
+}
+.backup-lead {
+  margin-top: var(--s-2);
+  color: var(--ink-2);
+}
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s-6);
+  margin-top: var(--s-2);
+}
+
+/* ---- 6 and 7. Cheat sheet, setup ---------------------------------------- */
+
+.cheat {
+  padding-bottom: 0;
+}
+.rule-head {
+  margin-top: var(--s-5);
+  margin-bottom: var(--s-1);
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-weight: 400;
+  line-height: 1.25;
+}
+.fold-body > .rule-head:first-child {
+  margin-top: var(--s-2);
+}
+.tiers {
+  width: 100%;
+  margin-top: var(--s-2);
+  border-collapse: collapse;
+}
+.tiers th {
+  padding: var(--s-2) 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink-2);
+}
+.tiers td {
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--rule);
+  font-family: var(--serif);
+  font-size: 1.3rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.tiers th:last-child,
+.tiers td:last-child {
+  text-align: right;
+}
+.sources {
+  margin-top: var(--s-5);
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+.source-links {
+  font-size: 0.97rem;
+}
+
+/* ---- footer -------------------------------------------------------------- */
+
+.foot {
+  --ink: var(--foot-ink);
+  --ink-2: var(--foot-ink-2);
+  padding-top: var(--s-7);
+  padding-bottom: calc(var(--s-7) + env(safe-area-inset-bottom));
+  background: var(--foot-bg);
+  color: var(--ink);
+}
+.foot-flower {
+  display: block;
+  width: 5.5rem;
+  margin-left: -0.6rem;
+  color: var(--foot-flower);
+  stroke: currentColor;
+  stroke-width: 1.15;
+}
+.dedication {
+  margin-top: var(--s-4);
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 2.1rem;
+  font-weight: 370;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.foot-note {
+  max-width: 30rem;
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--foot-rule);
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.foot-note + .foot-note {
+  margin-top: var(--s-3);
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* ---- motion: one slow arrival, nothing else ------------------------------ */
+
+@media (prefers-reduced-motion: no-preference) {
+  .masthead,
+  #today-body {
+    animation: arrive 1.2s ease-out both;
+  }
+  .flower {
+    animation: arrive 2.8s ease-out 0.25s both;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---- wider screens: the same page, with a little more air ---------------- */
+
+@media (min-width: 48em) {
+  .flower {
+    width: 13rem;
+    margin-right: -3rem;
+  }
+}

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="text-scale" content="scale">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#EFE9DE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1C1613" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="A personal desk for following radio contests.">
+  <title>Contest Desk</title>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Contest Desk">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+  <link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/desk.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#today" data-jump="today">Skip to today</a>
+
+  <header class="masthead wrap">
+    <p class="wordmark">Contest Desk</p>
+    <p class="dateline" id="dateline"></p>
+  </header>
+
+  <main>
+    <div id="notices" class="notices wrap" aria-live="polite"></div>
+
+    <!-- 1. Today: can I win right now, and what is next -->
+    <section id="today" class="today" aria-labelledby="today-head" tabindex="-1">
+      <div class="wrap">
+        <svg class="flower" viewBox="0 0 244 348" aria-hidden="true" focusable="false"><use href="icons/moonflower.svg#flower"></use></svg>
+        <div id="today-body">
+          <h1 id="today-head" class="status">Contest Desk</h1>
+          <noscript>
+            <p>This page needs JavaScript to show today's contests. The Now 100.5 call and text line is (916) 866-1005.</p>
+          </noscript>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Coming up: the next seven days -->
+    <section id="coming" class="coming" aria-labelledby="coming-head" tabindex="-1">
+      <div class="wrap">
+        <h2 id="coming-head" class="label">Coming up</h2>
+        <div id="coming-body"></div>
+      </div>
+    </section>
+
+    <!-- 3. Dial card -->
+    <section id="dial" class="dial band" aria-labelledby="dial-head" tabindex="-1">
+      <div class="wrap">
+        <h2 id="dial-head" class="label">Dial card</h2>
+        <div id="dial-body"></div>
+      </div>
+    </section>
+
+    <!-- 4. Contest board -->
+    <section id="board" class="board" aria-labelledby="board-head" tabindex="-1">
+      <div class="wrap">
+        <h2 id="board-head" class="label">Contest board</h2>
+        <div id="board-body"></div>
+      </div>
+    </section>
+
+    <!-- 5. Wins -->
+    <section id="wins" class="wins band" aria-labelledby="wins-head" tabindex="-1">
+      <div class="wrap">
+        <h2 id="wins-head" class="label">Your wins</h2>
+        <div id="wins-body"></div>
+      </div>
+    </section>
+
+    <!-- 6. Cheat sheet -->
+    <section id="cheat" class="cheat" aria-labelledby="cheat-head" tabindex="-1">
+      <div class="wrap">
+        <h2 id="cheat-head" class="label">Cheat sheet</h2>
+        <details class="fold">
+          <summary><span class="fold-title">The standing rules, in plain words</span></summary>
+          <div class="fold-body">
+            <h3 class="rule-head">After a win, you wait</h3>
+            <table class="tiers">
+              <caption class="sr">How long until you can win again, by prize value</caption>
+              <thead>
+                <tr><th scope="col">Prize worth</th><th scope="col">Wait</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Up to $100</td><td>30 days</td></tr>
+                <tr><td>$101 to $499</td><td>90 days</td></tr>
+                <tr><td>$500 to $999</td><td>6 months</td></tr>
+                <tr><td>$1,000 or more</td><td>12 months</td></tr>
+              </tbody>
+            </table>
+            <p>The waits cover everyone in your household too. The station may waive them.</p>
+
+            <h3 class="rule-head">Only the radio counts</h3>
+            <p>A cue to call or text counts only as you hear it on the radio. The online stream runs behind.</p>
+
+            <h3 class="rule-head">Try as often as you like</h3>
+            <p>There is no limit on how many times you call or text, but you can qualify only once per contest.</p>
+
+            <h3 class="rule-head">Claiming a prize</h3>
+            <p>Claim it within about 30 days and bring a government photo ID. Pickup is at the studio, 280 Commerce Circle, Sacramento, CA 95815, Monday to Friday, 10 AM to 3 PM, except holidays.</p>
+
+            <h3 class="rule-head">The $600 line</h3>
+            <p>The station may issue an IRS Form 1099 when your prizes in a calendar year total $600 or more.</p>
+
+            <h3 class="rule-head">You enter yourself</h3>
+            <p>Automated entry of any kind is prohibited, and entries made that way are thrown out. This desk never calls, texts or signs up for you. It opens your phone and leaves the rest to you.</p>
+
+            <p class="sources">From the station's own pages. Each contest's own official rules come first.</p>
+            <ul class="source-links">
+              <li><a class="link" href="https://now100fm.com/kzzo-now-100-5-contest-rules/" target="_blank" rel="noopener noreferrer">Now 100.5 contest rules</a></li>
+              <li><a class="link" href="https://now100fm.com/kzzo-generic-contesting-rules-2/" target="_blank" rel="noopener noreferrer">Now 100.5 general contest rules</a></li>
+            </ul>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- 7. Setup -->
+    <section id="setup" class="setup" aria-labelledby="setup-head" tabindex="-1">
+      <div class="wrap">
+        <h2 id="setup-head" class="label">Setup</h2>
+
+        <details class="fold">
+          <summary><span class="fold-title">Put the desk on your Home Screen</span></summary>
+          <div class="fold-body">
+            <p>Do this first, before you add any wins. The Home Screen copy keeps its own list.</p>
+            <ol class="steps">
+              <li>Open this page in Safari on your iPhone.</li>
+              <li>Tap the Share button, the square with an arrow pointing up. If you don't see it, tap the three dots first.</li>
+              <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+              <li>Tap <strong>Add</strong>.</li>
+            </ol>
+            <p>From then on, open the desk from its icon. It works without a signal, using the last board it saved.</p>
+          </div>
+        </details>
+
+        <details class="fold">
+          <summary><span class="fold-title">Back up your wins</span></summary>
+          <div class="fold-body">
+            <p>Your wins are kept on this phone and nowhere else. Nobody else can see them, and a new phone starts empty.</p>
+            <ol class="steps">
+              <li>Go to Your wins and tap <strong>Export</strong>.</li>
+              <li>Choose <strong>Save to Files</strong>, and pick iCloud Drive so the file outlives the phone.</li>
+              <li>On a new phone, open the desk, tap <strong>Import</strong> and pick that file.</li>
+            </ol>
+            <p><strong>Copy my list</strong> puts the same list on your clipboard as plain words, ready to paste into Notes.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot band">
+    <div class="wrap">
+      <svg class="foot-flower" viewBox="0 0 244 228" aria-hidden="true" focusable="false"><use href="icons/moonflower.svg#bloom"></use></svg>
+      <p class="dedication">For Mom, from Tanner.<br>Christmas 2026.</p>
+      <p class="foot-note">A personal tool. It is not run by, endorsed by or affiliated with Now 100.5, New Country 105.1, Mix 96 or their owner. Contests change often, so the station's own page and official rules always have the last word.</p>
+      <p class="foot-note" id="foot-checked"></p>
+    </div>
+  </footer>
+
+  <div id="say" class="sr" role="status" aria-live="polite"></div>
+</body>
+</html>

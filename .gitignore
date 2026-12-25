@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Private. The card carries a personal link and the brief carries personal details.
+# Neither may ever be committed: this repository is public.
+card/
+contest-desk-brief.md
+
+# The old seed file in the root. The real board is site/board.json.
+/board.json
+
+# Generated locally
+shots/
+test-results/
+playwright-report/
+*.log
+
+# Tool and system files
+.impeccable/
+.DS_Store

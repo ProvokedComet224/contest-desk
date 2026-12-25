@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "checked": "2026-12-24T22:05:00-08:00",
+  "stale": [],
+  "phones": {
+    "now": { "name": "Now 100.5", "tel": "+19168661005", "show": "(916) 866-1005", "use": "Call and text line", "text": true },
+    "knci": { "name": "New Country 105.1", "tel": "+18008501051", "show": "1-800-850-1051", "use": "Cash contest callback line", "text": false },
+    "mix": { "name": "Mix 96", "tel": "+19169999696", "show": "(916) 999-9696", "use": "Cash contest callback line", "text": false }
+  },
+  "contests": [
+    {
+      "id": "cash",
+      "group": "main",
+      "station": "Now 100.5, New Country 105.1 and Mix 96",
+      "title": "$50,000 cash contest",
+      "names": [
+        { "station": "Now 100.5", "name": "Grand In Your Hand", "link": "https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/" },
+        { "station": "New Country 105.1", "name": "Double Your Paycheck", "link": "https://kncifm.com/contest/double-your-paycheck-with-105-1-knci/" },
+        { "station": "Mix 96", "name": "Employee of the Day", "link": "https://mix96sac.com/contest/you-could-be-our-next-employee-of-the-day/" }
+      ],
+      "prize": "$1,000 per winner, plus $250 if a friend you referred wins",
+      "value": 1000,
+      "methods": ["online"],
+      "steps": [
+        "Register once online, from the station's page. One entry covers all three stations.",
+        "Entries close Friday, March 12, 2027 at 11:59 PM.",
+        "Names are read on Tuesdays and Thursdays from January 12 through March 30, at about 8 AM, 10 AM, noon, 2 PM and 4 PM. They can come 5 minutes early or late.",
+        "Hear your name? Call the station that read it within 10 minutes. You have to make the call yourself."
+      ],
+      "fine": "Open to adults 18 and older living in El Dorado, Nevada, Placer, Sacramento, Sutter or Yolo County. One $1,000 prize per household. Anyone who won $600 or more from these three stations in the 60 days before a prize award can't take the $1,000.",
+      "link": "https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/",
+      "rules": "https://now100fm.com/wp-content/uploads/sites/5/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf",
+      "track": "I've registered",
+      "todo": "Register for the cash contest",
+      "opens": "2026-12-22",
+      "closes": "2027-03-12",
+      "confirmed": true,
+      "confidence": "verified",
+      "sources": [
+        { "fields": ["windows.from", "windows.days"], "url": "https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/", "quote": "Starting Tuesday, January 12, you’ll get five chances every Tuesday and Thursday" },
+        { "fields": ["station", "names"], "url": "https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/", "quote": "This is a multi-station contest. Local winners only." },
+        { "fields": ["names"], "url": "https://kncifm.com/contest/double-your-paycheck-with-105-1-knci/", "quote": "five chances every Tuesday and Thursday to WIN with 105.1 KNCI’s Double Your Paycheck" },
+        { "fields": ["names"], "url": "https://mix96sac.com/contest/you-could-be-our-next-employee-of-the-day/", "quote": "five chances every Tuesday and Thursday to WIN with Mix96’s Employee of the Day" },
+        { "fields": ["prize", "steps", "fine", "opens", "closes", "windows.times", "windows.to"], "url": "https://now100fm.com/wp-content/uploads/sites/5/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf", "quote": null, "note": "Official rules, as read on Dec 24, 2026. No quote stored yet." }
+      ]
+    },
+    {
+      "id": "hb5",
+      "group": "main",
+      "station": "Now 100.5",
+      "title": "Hella Big 5",
+      "kind": "Weeknight text contest",
+      "prize": null,
+      "value": null,
+      "methods": ["text"],
+      "steps": [
+        "In the last run checked (September 28 to October 2, 2026), the cue to text aired on weeknights between 8:25 and 9:35 PM.",
+        "Text that night's keyword to (916) 866-1005. One entry per keyword.",
+        "Winners were drawn at about 10 AM the next weekday and phoned, so keep your ringer on."
+      ],
+      "fine": "The station runs this in one-week bursts. Listen tonight or check the station's contest page to see if one is on this week.",
+      "link": "https://now100fm.com/contests/",
+      "rules": null,
+      "opens": null,
+      "closes": null,
+      "confirmed": false,
+      "confidence": "unconfirmed",
+      "sources": [
+        { "fields": ["steps", "windows"], "url": "https://now100fm.com/contests/", "quote": null, "note": "Pattern from the Sept 28 to Oct 2, 2026 run. Not confirmed for this week." }
+      ]
+    },
+    {
+      "id": "imax-now",
+      "group": "main",
+      "station": "Now 100.5",
+      "title": "NOW IMAX Squad",
+      "prize": "Esquire IMAX tickets to upcoming releases",
+      "value": null,
+      "methods": ["online"],
+      "steps": ["Enter your email address on the contest page."],
+      "fine": null,
+      "link": "https://now100fm.com/contest/now-imax-squad/",
+      "rules": "https://now100fm.com/wp-content/uploads/sites/5/2020/10/WEB-IMAX-Movie-Club-2026-Contest-Rules.pdf",
+      "opens": null,
+      "closes": null,
+      "confirmed": true,
+      "confidence": "verified",
+      "sources": [
+        { "fields": ["prize", "steps"], "url": "https://now100fm.com/contest/now-imax-squad/", "quote": "win Esquire IMAX tickets to upcoming releases by entering your email below" }
+      ]
+    },
+    {
+      "id": "knci-minute",
+      "group": "sister",
+      "station": "New Country 105.1",
+      "title": "$1000 Minute to Win It with Cody and Joe",
+      "prize": "$1,000 every weekday morning",
+      "value": 1000,
+      "methods": ["online"],
+      "steps": [
+        "Sign up on the contest page. You must be 18 or older.",
+        "A station representative contacts you to confirm a date. Dates go first come, first served.",
+        "On your morning, at 6 AM, answer 10 questions in 60 seconds to win $1,000."
+      ],
+      "fine": null,
+      "link": "https://kncifm.com/contest/win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now/",
+      "rules": "https://kncifm.com/wp-content/uploads/sites/6/2025/12/MTWI-1000-Cash-Prize.pdf",
+      "opens": null,
+      "closes": null,
+      "confirmed": true,
+      "confidence": "verified",
+      "sources": [
+        { "fields": ["prize", "steps"], "url": "https://kncifm.com/contest/win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now/", "quote": "WIN $1,000 every weekday morning at 6AM!" },
+        { "fields": ["steps"], "url": "https://kncifm.com/contest/win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now/", "quote": "Correctly answer 10 Questions in 60 Seconds and WIN $1,000!" },
+        { "fields": ["steps"], "url": "https://kncifm.com/contest/win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now/", "quote": "a representative will contact you to confirm participation" }
+      ]
+    },
+    {
+      "id": "knci-imax",
+      "group": "sister",
+      "station": "New Country 105.1",
+      "title": "KNCI's Movie Crew",
+      "prize": "Esquire IMAX tickets to some of the latest releases",
+      "value": null,
+      "methods": ["online"],
+      "steps": ["Enter your email address on the contest page."],
+      "fine": null,
+      "link": "https://kncifm.com/contest/kncis-movie-crew/",
+      "rules": "https://kncifm.com/wp-content/uploads/sites/6/2020/10/WEB-IMAX-Movie-Club-2026-Contest-Rules.pdf",
+      "opens": null,
+      "closes": null,
+      "confirmed": true,
+      "confidence": "verified",
+      "sources": [
+        { "fields": ["prize", "steps"], "url": "https://kncifm.com/contest/kncis-movie-crew/", "quote": "entering your email below for the chance to win Esquire IMAX tickets" }
+      ]
+    },
+    {
+      "id": "mix-imax",
+      "group": "sister",
+      "station": "Mix 96",
+      "title": "MIX Movie Club",
+      "prize": "Esquire IMAX tickets to some of the latest releases",
+      "value": null,
+      "methods": ["online"],
+      "steps": ["Enter your email address on the contest page."],
+      "fine": null,
+      "link": "https://mix96sac.com/contest/mix-movie-club/",
+      "rules": "https://mix96sac.com/wp-content/uploads/sites/4/2020/10/WEB-IMAX-Movie-Club-2026-Contest-Rules.pdf",
+      "opens": null,
+      "closes": null,
+      "confirmed": true,
+      "confidence": "verified",
+      "sources": [
+        { "fields": ["prize", "steps"], "url": "https://mix96sac.com/contest/mix-movie-club/", "quote": "entering your email below for the chance to win Esquire IMAX tickets" }
+      ]
+    }
+  ],
+  "windows": [
+    {
+      "id": "cash-calls",
+      "contestId": "cash",
+      "label": "Cash contest name call",
+      "days": [2, 4],
+      "times": [480, 600, 720, 840, 960],
+      "early": 5,
+      "late": 15,
+      "from": "2027-01-12",
+      "to": "2027-03-30",
+      "action": "call",
+      "phones": ["now", "knci", "mix"],
+      "confirmed": true,
+      "live": "Names are being read about now. If you hear yours, call the station that read it within 10 minutes.",
+      "how": "Listen for your name. If you hear it, call that station within 10 minutes.",
+      "tip": "Be listening 5 minutes early."
+    },
+    {
+      "id": "hb5",
+      "contestId": "hb5",
+      "label": "Hella Big 5 text window",
+      "days": [1, 2, 3, 4, 5],
+      "start": 1225,
+      "end": 1295,
+      "from": null,
+      "to": null,
+      "action": "text",
+      "phones": ["now"],
+      "confirmed": false,
+      "live": "The cue to text can air any minute. Text the keyword yourself when you hear it.",
+      "how": "Listen for the cue, then text that night's keyword.",
+      "tip": "Only when a Hella Big 5 is running that week."
+    }
+  ]
+}
