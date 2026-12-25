@@ -1,0 +1,39 @@
+{
+  "station": "mix",
+  "slug": "mix-movie-club",
+  "by": "hand",
+  "at": "2026-12-24",
+  "basis": {
+    "modified": "2026-12-11T10:06:03",
+    "rulesUrl": "https://mix96sac.com/wp-content/uploads/sites/4/2020/10/WEB-IMAX-Movie-Club-2026-Contest-Rules.pdf",
+    "rulesSha256": "1554f7d37b18fc5f4cc8845bef48a80722e151feb05c15aa2f8a888d4e375a63",
+    "textSha256": "25a4b6fc76ee8c0740bb17b62c75dac6c1d47790b7795292b2aab885b2cbe863"
+  },
+  "contest": {
+    "title": "MIX Movie Club",
+    "prize": "Esquire IMAX tickets to some of the latest releases",
+    "value": null,
+    "methods": [
+      "online"
+    ],
+    "steps": [
+      "Enter your email address on the contest page."
+    ],
+    "fine": null,
+    "opens": null,
+    "closes": null,
+    "confirmed": true,
+    "sources": [
+      {
+        "fields": [
+          "prize",
+          "steps"
+        ],
+        "url": "https://mix96sac.com/contest/mix-movie-club/",
+        "quote": "entering your email below for the chance to win Esquire IMAX tickets"
+      }
+    ]
+  },
+  "windows": [],
+  "rejected": []
+}

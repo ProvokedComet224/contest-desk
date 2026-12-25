@@ -1,0 +1,156 @@
+// What is on the board, where each entry's facts come from, and what still needs reading.
+//
+// Three things meet here:
+//   data/overlay.json    hand-kept. Gives contests their stable ids, joins one contest that
+//                        runs under several names on several stations, pins an entry that
+//                        has no current page, and holds the labels and sentences a person wrote.
+//   data/raw/            what the stations' API said on the last good fetch.
+//   data/contests/       one checked record per contest: the facts, and the exact version of
+//                        the station's text they were checked against (the "basis").
+//
+// A record is used as long as its basis still matches the station's text. When the page's
+// `modified` stamp or the rules file changes, the contest is listed for extraction again.
+
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
+
+import { fileKey, paths, readJson } from "./config.mjs";
+import { readIndex, readRaw, sha256 } from "./fetch.mjs";
+
+export const recordName = (station, slug) => `${station}--${fileKey(slug)}.json`;
+export const recordFile = (root, station, slug) => join(paths(root).contests, recordName(station, slug));
+export const inboxFile = (root, station, slug) => join(paths(root).extracted, recordName(station, slug));
+
+/** The version of the station's text a set of facts belongs to. */
+export function basisOf(raw) {
+  return {
+    modified: raw.meta.modified,
+    rulesUrl: raw.meta.rules?.url ?? null,
+    rulesSha256: raw.meta.rules?.sha256 ?? null,
+    // The words themselves. If a page is saved again without a word changing, this stays the same.
+    textSha256: sha256(`${raw.pageText}\u0000${raw.rulesText ?? ""}`),
+  };
+}
+
+/** Why a record no longer matches the station's text, or null when it still does. */
+export function changed(record, basis) {
+  if (!record) return "new";
+  if (record.basis.modified !== basis.modified) return "page changed";
+  if (record.basis.rulesUrl !== basis.rulesUrl) return "rules changed";
+  // The stations refuse the rules file to the pipeline, and data/raw/ is not kept in the
+  // repository. So a file that could not be read this run is not a change: the facts
+  // stand while the page's own stamp and the rules address are the same. Only a file
+  // that was read, and differs, counts.
+  if (basis.rulesSha256 !== null && record.basis.rulesSha256 !== basis.rulesSha256) return "rules changed";
+  return null;
+}
+
+export const readRecord = (root, station, slug) => readJson(recordFile(root, station, slug), null);
+
+export function writeRecord(root, record) {
+  mkdirSync(paths(root).contests, { recursive: true });
+  writeFileSync(recordFile(root, record.station, record.slug), `${JSON.stringify(record, null, 2)}\n`);
+}
+
+/**
+ * A board id for a contest the overlay does not name: the station and the slug. It is
+ * worked out from those two alone, so it is the same on every run. The page keeps her
+ * ticks and notes under this id, so it must never change while the slug does not. A slug
+ * too long for an id is cut, with a few characters of its hash so two long slugs cannot meet.
+ */
+export function autoId(station, slug) {
+  const plain = `${station}-${fileKey(slug).replace(/_/g, "-")}`.replace(/-+/g, "-").replace(/-$/, "");
+  return plain.length <= 64 ? plain : `${plain.slice(0, 55).replace(/-$/, "")}-${sha256(`${station}/${slug}`).slice(0, 8)}`;
+}
+
+/**
+ * The board's entries, in board order: the overlay's contests first, in the overlay's
+ * order, then any running contest the overlay does not name, station by station.
+ *
+ * Each entry is { id, overlay, pinned } or { id, overlay, members, primary }, where a
+ * member is { station, slug, name, raw } for a slug that is running now, and `primary`
+ * is the first of them: the page the facts are read from. An overlay contest with no
+ * member running is left off the board.
+ */
+export function plan(root, overlay) {
+  const running = new Map(); // "station/slug" -> raw
+  for (const station of overlay.stationList) {
+    for (const slug of readIndex(root, station.id).current) {
+      const raw = readRaw(root, station.id, slug);
+      if (raw) running.set(`${station.id}/${slug}`, raw);
+    }
+  }
+  const taken = new Set();
+  const entries = [];
+  for (const item of overlay.contests) {
+    if (item.pinned) {
+      entries.push({ id: item.id, overlay: item, pinned: item.pinned });
+      continue;
+    }
+    const members = [];
+    for (const member of item.members) {
+      const key = `${member.station}/${member.slug}`;
+      taken.add(key);
+      if (running.has(key)) members.push({ ...member, raw: running.get(key) });
+    }
+    if (members.length) entries.push({ id: item.id, overlay: item, members, primary: members[0], missing: item.members.length - members.length });
+  }
+  for (const [key, raw] of running) {
+    if (taken.has(key)) continue;
+    const member = { station: raw.meta.station, slug: raw.meta.slug, raw };
+    // The overlay's ids come first. If one of them is already this id, the hash is added.
+    let id = autoId(member.station, member.slug);
+    if (entries.some((entry) => entry.id === id)) id = `${id.slice(0, 55).replace(/-$/, "")}-${sha256(`${member.station}/${member.slug}`).slice(0, 8)}`;
+    entries.push({ id, overlay: null, members: [member], primary: member, missing: 0 });
+  }
+  return entries;
+}
+
+/**
+ * Stage 2: diff. Lists the contests whose facts need reading: new ones, and ones whose
+ * page or rules changed since their record was checked. Writes data/pending.json and
+ * empties the extractor's inbox, so nothing from an earlier run can be mistaken for new.
+ */
+export function diffRun({ root, overlay, log = console.log }) {
+  const where = paths(root);
+  const contests = [];
+  for (const entry of plan(root, overlay)) {
+    if (entry.pinned) continue;
+    const { station, slug, raw } = entry.primary;
+    const basis = basisOf(raw);
+    const reason = changed(readRecord(root, station, slug), basis);
+    if (!reason) continue;
+    const dir = join(where.raw, station);
+    const rel = (file) => relative(root, file).split("\\").join("/");
+    contests.push({
+      station,
+      slug,
+      reason,
+      basis,
+      page: rel(join(dir, `${fileKey(slug)}.page.txt`)),
+      rules: raw.rulesText ? rel(join(dir, `${fileKey(slug)}.rules.txt`)) : null,
+      write: rel(inboxFile(root, station, slug)),
+    });
+  }
+  rmSync(where.extracted, { recursive: true, force: true });
+  mkdirSync(where.data, { recursive: true });
+  writeFileSync(where.pending, `${JSON.stringify({ contests }, null, 2)}\n`);
+  for (const item of contests) log(`  needs reading: ${item.station}/${item.slug} (${item.reason})`);
+  if (!contests.length) log("  nothing new or changed");
+  return contests;
+}
+
+/** Remove records for contests that no longer run, so data/contests/ does not pile up. */
+export function pruneRecords(root, overlay) {
+  const dir = paths(root).contests;
+  if (!existsSync(dir)) return [];
+  // A station that could not be read still has its last list in data/raw/, so its records stay.
+  const keep = new Set(plan(root, overlay).filter((entry) => !entry.pinned).map((entry) => recordName(entry.primary.station, entry.primary.slug)));
+  const removed = [];
+  for (const name of readdirSync(dir)) {
+    if (!name.endsWith(".json") || keep.has(name)) continue;
+    rmSync(join(dir, name));
+    removed.push(name);
+  }
+  return removed;
+}

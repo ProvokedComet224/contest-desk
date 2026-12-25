@@ -1,83 +1,65 @@
-// Makes the printable card: one US Letter page with a QR code that opens the desk
-// and one line from Tanner.
+// Makes the printed card: one US Letter page with the desk's name, a QR code that opens
+// it, and its address to type.
 //
 //   npm run card
 //
-// Writes card/card.html, card/card.pdf and card/card-preview.png.
+// Writes print/contest-desk-card.pdf and a preview, print/contest-desk-card.png.
+// Print the PDF at 100% (actual size), on one side.
 //
-// The card folder is private and git-ignored. If card/gift.json exists, the QR code
-// carries it as a "#gift=" fragment, which is how a first win reaches her phone without
-// being written into the public repo. Nothing from gift.json is written outside card/,
-// and nothing from it is printed to the terminal.
-//
-// To use your own words, put them in card/line.txt and run this again. Line breaks in
-// that file are kept.
+// The script then reads the code back from the finished page and stops unless it returns
+// the exact address. On a Mac it draws the PDF itself with CoreGraphics and reads it with
+// Apple's Vision and CoreImage as well, the readers an iPhone's camera is built on.
 
-import { existsSync } from "node:fs";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import QRCode from "qrcode";
 import jsQR from "jsqr";
 import { PNG } from "pngjs";
 import { chromium } from "playwright";
-import { readGift } from "../site/js/store.js";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const CARD = join(ROOT, "card");
+const OUT = join(ROOT, "print");
 const SITE = join(ROOT, "site");
+const PDF_FILE = join(OUT, "contest-desk-card.pdf");
+const PNG_FILE = join(OUT, "contest-desk-card.png");
+
+/* ---- the words: these three and nothing else ----------------------------- */
 
 const LIVE_URL = "https://provokedcomet224.github.io/contest-desk/";
+const TITLE = "Contest Desk";
 const ADDRESS = "provokedcomet224.github.io/contest-desk";
-const DEDICATION = "For Mom, from Tanner. Christmas 2026.";
-const DEFAULT_LINE = "Mom, point your phone's camera at the square. Merry Christmas. Love, Tanner";
-const STEPS = ["Point your camera at the square and tap the link.", "Tap Share, then Add to Home Screen."];
+const NOTE = "all small letters, no www";
+
+/* ---- the materials ------------------------------------------------------- */
 
 const WALNUT = "#33241a";
 const STONE = "#5f564b";
 const BRASS = "#9a7a3c";
 
-// The printed size of the code itself, in inches. The quiet zone is added around it.
-const QR_INCHES = 2.4;
+// The code: level Q rebuilds the address with up to a quarter of the code gone. Plain
+// black on white, four clear modules all round, 2.5 inches across.
+const QR_LEVEL = "Q";
 const QUIET = 4;
+const QR_INCHES = 2.5;
+
+// Nothing is printed closer than this to the edge of the page.
+const SAFE_IN = 0.4;
+const PROOF_DPI = 300;
 
 const escapeHtml = (text) =>
   String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const dataUrl = async (file, type) => `data:${type};base64,${(await readFile(file)).toString("base64")}`;
 
-/* ---- the link ------------------------------------------------------------ */
-
-/** The live URL, plus the private gift fragment when card/gift.json exists. */
-async function buildLink() {
-  const file = join(CARD, "gift.json");
-  if (!existsSync(file)) return { url: LIVE_URL, wins: 0 };
-
-  const gift = JSON.parse(await readFile(file, "utf8"));
-  assert.ok(Array.isArray(gift?.w) && gift.w.length > 0, "card/gift.json must look like {\"w\":[[prize, station, date]]}");
-  const minified = JSON.stringify(gift);
-  const url = `${LIVE_URL}#gift=${Buffer.from(minified, "utf8").toString("base64url")}`;
-
-  // The desk must read back exactly what was put in.
-  const read = readGift(new URL(url).hash);
-  assert.equal(read.length, gift.w.length, "the desk did not read every win in card/gift.json");
-  gift.w.forEach((row, index) => {
-    const [prize, station, date, value] = row;
-    const win = read[index];
-    assert.equal(win.prize, String(prize).trim(), `win ${index + 1}: the prize did not survive the link`);
-    assert.equal(win.station, station, `win ${index + 1}: the station must be one the desk knows (now, knci, mix, other)`);
-    assert.equal(win.date, date ?? null, `win ${index + 1}: the date must be YYYY-MM-DD`);
-    assert.equal(win.value, value ?? null, `win ${index + 1}: the value did not survive the link`);
-  });
-  return { url, wins: gift.w.length };
-}
-
 /* ---- the QR code --------------------------------------------------------- */
 
-/** A crisp SVG: one path of merged runs, with a quiet zone of four modules. */
-function qrSvg(text) {
-  const qr = QRCode.create(text, { errorCorrectionLevel: "M" });
+/** A crisp SVG: one path of merged runs, with its quiet zone drawn in. */
+function makeQr(text) {
+  const qr = QRCode.create(text, { errorCorrectionLevel: QR_LEVEL });
   const size = qr.modules.size;
   const dark = (x, y) => qr.modules.data[y * size + x] === 1;
   let path = "";
@@ -93,13 +75,13 @@ function qrSvg(text) {
   const full = size + QUIET * 2;
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${full} ${full}" shape-rendering="crispEdges" role="img" aria-label="QR code that opens the desk">` +
-    `<rect width="${full}" height="${full}" fill="#fff"/><path fill="${WALNUT}" d="${path}"/></svg>`;
-  return { svg, size, full, version: qr.version, level: "M" };
+    `<rect width="${full}" height="${full}" fill="#fff"/><path fill="#000" d="${path}"/></svg>`;
+  return { svg, size, full, version: qr.version };
 }
 
 /* ---- the moonflower ------------------------------------------------------ */
 
-/** The #flower group from the site's drawing, with its true bounds and the point where the stem meets the ground. */
+/** The #flower group from the site's drawing, cropped to its drawn bounds so its foot can stand on the rule. */
 async function readFlower(browser) {
   const source = await readFile(join(SITE, "icons", "moonflower.svg"), "utf8");
   const viewBox = /viewBox="([^"]+)"/.exec(source)?.[1];
@@ -111,69 +93,26 @@ async function readFlower(browser) {
   await page.setContent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"><g id="f" fill="none">${paths}</g></svg>`);
   const measured = await page.evaluate(() => {
     const box = document.getElementById("f").getBBox();
-    let foot = { x: box.x, y: -Infinity };
-    for (const path of document.querySelectorAll("#f path")) {
-      const length = path.getTotalLength();
-      for (let i = 0; i <= 400; i += 1) {
-        const point = path.getPointAtLength((length * i) / 400);
-        if (point.y > foot.y) foot = { x: point.x, y: point.y };
-      }
-    }
-    return { x: box.x, y: box.y, width: box.width, height: box.height, footX: foot.x };
+    return { x: box.x, y: box.y, width: box.width, height: box.height };
   });
   await page.close();
-  return { paths, ...measured };
-}
 
-/* ---- the words ----------------------------------------------------------- */
-
-/**
- * Tanner's line, as display lines. Line breaks in card/line.txt are kept. A single line is
- * broken after each sentence. A last line with no full stop is treated as the sign-off.
- */
-async function readLine() {
-  const file = join(CARD, "line.txt");
-  const own = existsSync(file) ? (await readFile(file, "utf8")).trim() : "";
-  const text = own || DEFAULT_LINE;
-  const lines = text.includes("\n")
-    ? text.split(/\s*\n\s*/).filter(Boolean)
-    : text.split(/(?<=[.?])\s+/).filter(Boolean);
-  const signed = lines.length > 1 && !/[.?!…]$/.test(lines.at(-1));
-  return { text, lines, signed, own: Boolean(own) };
+  const pad = 1.5;
+  const box = { x: measured.x - pad, y: measured.y - pad, width: measured.width + pad * 2, height: measured.height + pad };
+  return {
+    paths,
+    viewBox: `${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.width.toFixed(2)} ${box.height.toFixed(2)}`,
+    ratio: box.width / box.height,
+  };
 }
 
 /* ---- the page ------------------------------------------------------------ */
 
-async function buildHtml({ qr, flower, line }) {
-  const [serif, italic, sans] = await Promise.all([
+async function buildHtml({ qr, flower }) {
+  const [serif, sans] = await Promise.all([
     dataUrl(join(SITE, "fonts", "newsreader.woff2"), "font/woff2"),
-    dataUrl(join(SITE, "fonts", "newsreader-italic.woff2"), "font/woff2"),
     dataUrl(join(SITE, "fonts", "hanken-grotesk.woff2"), "font/woff2"),
   ]);
-
-  // Longer words from Tanner are set a little smaller so the page still breathes.
-  const length = line.text.length;
-  const lineSize = length <= 90 ? 30 : length <= 150 ? 25 : length <= 230 ? 20 : 16.5;
-
-  const lineHtml = line.lines
-    .map((part, index) => {
-      const last = index === line.lines.length - 1;
-      return `<span class="${last && line.signed ? "part sign" : "part"}">${escapeHtml(part)}</span>`;
-    })
-    .join("\n        ");
-
-  // The name of the menu item stays on one line, so "Screen." is never left alone.
-  const stepsHtml = STEPS.map((step, index) => {
-    const text = escapeHtml(step).replace("Add to Home Screen", '<span class="keep">Add to Home Screen</span>');
-    return `<li><span class="n">${index + 1}.</span> <span class="t">${text}</span></li>`;
-  }).join("\n        ");
-
-  // The flower is cropped to its drawn bounds, so its foot can stand on the rule and
-  // the steps can hang from the same vertical line as the stem.
-  const pad = 1.5;
-  const box = { x: flower.x - pad, y: flower.y - pad, width: flower.width + pad * 2, height: flower.height + pad };
-  const ratio = box.width / box.height;
-  const foot = (flower.footX - box.x) / box.width;
 
   return `<!doctype html>
 <html lang="en">
@@ -181,10 +120,9 @@ async function buildHtml({ qr, flower, line }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>A card for Mom</title>
+<title>${escapeHtml(TITLE)}</title>
 <style>
 @font-face { font-family: "Newsreader"; src: url("${serif}") format("woff2"); font-weight: 200 800; font-style: normal; }
-@font-face { font-family: "Newsreader"; src: url("${italic}") format("woff2"); font-weight: 200 800; font-style: italic; }
 @font-face { font-family: "Hanken Grotesk"; src: url("${sans}") format("woff2"); font-weight: 100 900; font-style: normal; }
 
 @page { size: 8.5in 11in; margin: 0; }
@@ -198,11 +136,8 @@ async function buildHtml({ qr, flower, line }) {
 
   --left: 0.95in;
   --right: 0.8in;
-  --content: calc(8.5in - var(--left) - var(--right));
-  --plate: 5.55in;                                  /* height of the flower */
-  --flower-w: calc(var(--plate) * ${ratio.toFixed(5)});
-  --axis: calc(var(--content) - var(--flower-w) * ${(1 - foot).toFixed(5)});   /* where the stem stands */
-  --qr: ${QR_INCHES}in;                             /* the code itself, without its quiet zone */
+  --plate: 5in;                                  /* the band the title and the flower share */
+  --qr: ${QR_INCHES}in;                          /* the code itself, without its quiet zone */
   --module: calc(var(--qr) / ${qr.size});
 }
 
@@ -210,186 +145,192 @@ async function buildHtml({ qr, flower, line }) {
 html, body { background: #fff; }
 body { color: var(--ink); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
 
-.sheet {
-  width: 8.5in;
-  height: 11in;
-  padding: 0.8in var(--right) 0 var(--left);
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
+.sheet { width: 8.5in; height: 11in; padding: 0.85in var(--right) 0 var(--left); overflow: hidden; }
 
 /* Thin brass rules, drawn as borders so they print with backgrounds turned off. */
-.dateline {
-  border-top: 0.75pt solid var(--brass);
-  padding-top: 0.13in;
-  height: 0.62in;
-}
-.dedication {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  font-size: 12pt;
-  line-height: 1.3;
-  letter-spacing: 0.005em;
-}
-
-.plate {
-  position: relative;
-  height: var(--plate);
-  flex: none;
-}
+.plate { position: relative; height: var(--plate); border-top: 0.75pt solid var(--brass); border-bottom: 0.75pt solid var(--brass); }
 .flower {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: var(--flower-w);
-  height: var(--plate);
-  overflow: visible;
-  stroke: var(--brass);
-  stroke-width: 1.15px;
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  position: absolute; right: 0; bottom: 0;
+  height: calc(var(--plate) - 0.34in); width: calc((var(--plate) - 0.34in) * ${flower.ratio.toFixed(5)});
+  overflow: visible; fill: none; stroke: var(--brass); stroke-width: 1.15px; stroke-linecap: round; stroke-linejoin: round;
 }
-.line {
-  position: absolute;
-  left: 0;
-  top: 0.5in;
-  width: 3.15in;
-  font-family: var(--serif);
-  font-weight: 300;
-  font-size: ${lineSize}pt;
-  line-height: 1.14;
-  letter-spacing: -0.012em;
-  text-wrap: balance;
-  hanging-punctuation: first;
+.title {
+  position: absolute; left: 0; top: 0.34in; margin-left: -0.03em;
+  font-family: var(--serif); font-weight: 300; font-size: 62pt; line-height: 0.98; letter-spacing: -0.022em;
 }
-.line .part { display: block; }
-.line .part + .part { margin-top: 0.36em; }
-.line .sign { font-style: italic; font-weight: 300; margin-top: 0.7em; }
+.title span { display: block; }
 
-.scan {
-  position: relative;
-  border-top: 0.75pt solid var(--brass);
-  padding-top: 0.42in;
-}
 /* The code's own left edge sits on the page's left margin; its quiet zone hangs outside. */
 .qr {
-  width: calc(var(--module) * ${qr.full});
-  height: calc(var(--module) * ${qr.full});
-  margin: calc(var(--module) * -${QUIET}) 0 0 calc(var(--module) * -${QUIET});
+  width: calc(var(--module) * ${qr.full}); height: calc(var(--module) * ${qr.full});
+  margin: calc(0.45in - var(--module) * ${QUIET}) 0 0 calc(var(--module) * -${QUIET});
 }
 .qr svg { display: block; width: 100%; height: 100%; }
-.address {
-  margin-top: calc(0.17in - var(--module) * ${QUIET});
-  font-family: var(--sans);
-  font-weight: 500;
-  font-size: 9.5pt;
-  letter-spacing: 0.035em;
-  color: var(--ink);
-}
-.steps {
-  position: absolute;
-  top: 0.42in;
-  left: var(--axis);
-  right: 0;
-  list-style: none;
-  font-family: var(--sans);
-  font-weight: 400;
-  font-size: 12pt;
-  line-height: 1.4;
-  color: var(--ink);
-  text-wrap: balance;
-}
-.steps li { display: grid; grid-template-columns: 0.27in 1fr; }
-.steps li + li { margin-top: 0.19in; padding-top: 0.19in; border-top: 0.5pt solid var(--brass); }
-.steps .keep { white-space: nowrap; }
-.steps .n { font-weight: 500; font-variant-numeric: lining-nums tabular-nums; color: var(--ink-2); }
 
-@media screen {
-  html { background: #fff; }
+/* The address is the one thing that may be copied by eye: one line, upright, open
+   letters, lining figures, never broken. */
+.address {
+  margin-top: calc(0.42in - var(--module) * ${QUIET});
+  font-family: var(--sans); font-weight: 500; font-size: 23pt; line-height: 1.15; letter-spacing: 0.012em;
+  font-variant-numeric: lining-nums; white-space: nowrap;
 }
+.note { margin-top: 0.1in; font-size: 13.5pt; line-height: 1.3; letter-spacing: 0.01em; color: var(--ink-2); }
 </style>
 </head>
 <body>
   <main class="sheet">
-    <header class="dateline">
-      <p class="dedication">${escapeHtml(DEDICATION)}</p>
-    </header>
-
     <section class="plate">
-      <svg class="flower" viewBox="${box.x.toFixed(2)} ${box.y.toFixed(2)} ${box.width.toFixed(2)} ${box.height.toFixed(2)}" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${flower.paths}</svg>
-      <p class="line">
-        ${lineHtml}
-      </p>
+      <svg class="flower" viewBox="${flower.viewBox}" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${flower.paths}</svg>
+      <h1 class="title">${TITLE.split(" ").map((word) => `<span>${escapeHtml(word)}</span>`).join("")}</h1>
     </section>
-
-    <section class="scan">
-      <div class="qr">${qr.svg}</div>
-      <p class="address">${escapeHtml(ADDRESS)}</p>
-      <ol class="steps">
-        ${stepsHtml}
-      </ol>
-    </section>
+    <div class="qr">${qr.svg}</div>
+    <p class="address">${escapeHtml(ADDRESS)}</p>
+    <p class="note">${escapeHtml(NOTE)}</p>
   </main>
 </body>
 </html>
 `;
 }
 
+/** Runs in the browser: where everything sits on the page, in inches. */
+function measureInPage() {
+  const inches = (r) => ({ left: r.left / 96, top: r.top / 96, right: r.right / 96, bottom: r.bottom / 96 });
+  const ink = [];
+  const words = [];
+  const walker = document.createTreeWalker(document.querySelector(".sheet"), NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.textContent.trim() || node.parentElement.closest("svg")) continue;
+    words.push(node.textContent.trim());
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const r of range.getClientRects()) ink.push({ what: node.textContent.trim(), ...inches(r) });
+  }
+  for (const el of document.querySelectorAll(".plate, .flower")) ink.push({ what: el.getAttribute("class"), ...inches(el.getBoundingClientRect()) });
+  const address = document.querySelector(".address");
+  const range = document.createRange();
+  range.selectNodeContents(address);
+  return {
+    ink,
+    words,
+    quiet: inches(document.querySelector(".qr").getBoundingClientRect()),
+    addressLines: range.getClientRects().length,
+    addressFits: address.scrollWidth <= address.clientWidth,
+    fonts: [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family.replace(/"/g, "")),
+    spills: document.documentElement.scrollHeight > 1056 + 1 || document.documentElement.scrollWidth > 816 + 1,
+  };
+}
+
+/* ---- Apple's own readers, on a Mac --------------------------------------- */
+
+// A small Swift tool: it draws the PDF page with CoreGraphics, so the proof is made from
+// the PDF itself by a different engine from the one that wrote it, and it reads QR codes
+// with Vision and with CoreImage.
+const APPLE_TOOL = String.raw`
+import Foundation
+import Vision
+import CoreImage
+import CoreGraphics
+import ImageIO
+
+func render(pdf: String, out: String, dpi: CGFloat) -> Int32 {
+  guard let doc = CGPDFDocument(URL(fileURLWithPath: pdf) as CFURL), let page = doc.page(at: 1) else { return 1 }
+  let media = page.getBoxRect(.mediaBox)
+  let scale = dpi / 72
+  let w = Int((media.width * scale).rounded()), h = Int((media.height * scale).rounded())
+  guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                            space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 1 }
+  ctx.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
+  ctx.fill(CGRect(x: 0, y: 0, width: w, height: h))
+  ctx.interpolationQuality = .high
+  ctx.scaleBy(x: scale, y: scale)
+  ctx.translateBy(x: -media.minX, y: -media.minY)
+  ctx.drawPDFPage(page)
+  guard let img = ctx.makeImage(),
+        let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: out) as CFURL, "public.png" as CFString, 1, nil) else { return 1 }
+  CGImageDestinationAddImage(dest, img, nil)
+  guard CGImageDestinationFinalize(dest) else { return 1 }
+  print("{\"pages\":\(doc.numberOfPages),\"mediaWidth\":\(media.width),\"mediaHeight\":\(media.height),\"rotation\":\(page.rotationAngle)}")
+  return 0
+}
+
+func decode(_ path: String) -> Int32 {
+  guard let src = CGImageSourceCreateWithURL(URL(fileURLWithPath: path) as CFURL, nil),
+        let img = CGImageSourceCreateImageAtIndex(src, 0, nil) else { return 1 }
+  let request = VNDetectBarcodesRequest()
+  request.symbologies = [.qr]
+  try? VNImageRequestHandler(cgImage: img, options: [:]).perform([request])
+  let vision = (request.results ?? []).compactMap { $0.payloadStringValue }
+  let detector = CIDetector(ofType: CIDetectorTypeQRCode, context: nil, options: [CIDetectorAccuracy: CIDetectorAccuracyHigh])
+  let core = (detector?.features(in: CIImage(cgImage: img)) ?? []).compactMap { ($0 as? CIQRCodeFeature)?.messageString }
+  let data = try! JSONSerialization.data(withJSONObject: ["vision": vision, "coreimage": core])
+  print(String(data: data, encoding: .utf8)!)
+  return 0
+}
+
+let args = CommandLine.arguments
+if args.count >= 5, args[1] == "render" { exit(render(pdf: args[2], out: args[3], dpi: CGFloat(Double(args[4]) ?? 300))) }
+if args.count >= 3, args[1] == "decode" { exit(decode(args[2])) }
+exit(2)
+`;
+
+/** Builds the Swift tool. Returns no tool where there is no Mac or no Swift. */
+async function buildAppleTool() {
+  if (process.platform !== "darwin") return {};
+  const dir = await mkdtemp(join(tmpdir(), "contest-desk-card-"));
+  try {
+    await writeFile(join(dir, "qrproof.swift"), APPLE_TOOL);
+    execFileSync("swiftc", ["-O", join(dir, "qrproof.swift"), "-o", join(dir, "qrproof")], { stdio: "pipe" });
+    return { tool: join(dir, "qrproof"), dir };
+  } catch (error) {
+    await rm(dir, { recursive: true, force: true });
+    return {};
+  }
+}
+
+const readWithJsqr = (png) => jsQR(new Uint8ClampedArray(png.data.buffer, png.data.byteOffset, png.data.length), png.width, png.height)?.data ?? null;
+
 /* ---- make it, then prove it ---------------------------------------------- */
 
-const link = await buildLink();
-const qr = qrSvg(link.url);
-const line = await readLine();
+assert.equal(new URL(LIVE_URL).hash + new URL(LIVE_URL).search, "", "the address must carry nothing after the last slash");
+const qr = makeQr(LIVE_URL);
 
-await mkdir(CARD, { recursive: true });
+await mkdir(OUT, { recursive: true });
 const browser = await chromium.launch();
+const apple = await buildAppleTool();
 try {
   const flower = await readFlower(browser);
-  const html = await buildHtml({ qr, flower, line });
-  const htmlFile = join(CARD, "card.html");
-  await writeFile(htmlFile, html);
 
   // 8.5in by 11in at 96 CSS pixels to the inch, drawn at twice the size for the preview.
   const context = await browser.newContext({ viewport: { width: 816, height: 1056 }, deviceScaleFactor: 2 });
   const page = await context.newPage();
   await page.emulateMedia({ media: "print" });
-  await page.goto(pathToFileURL(htmlFile).href);
+  await page.setContent(await buildHtml({ qr, flower }));
   await page.evaluate(() => document.fonts.ready);
 
-  // Nothing may spill off the page or run into the flower.
-  const layout = await page.evaluate(() => {
-    const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
-    const sheet = document.querySelector(".sheet");
-    const fonts = [...document.fonts].filter((font) => font.status === "loaded").map((font) => `${font.family} ${font.style}`);
-    const parts = [...document.querySelectorAll(".line .part")].map((part) => {
-      const range = document.createRange();
-      range.selectNodeContents(part);
-      return Math.max(...[...range.getClientRects()].map((r) => r.right));
-    });
-    return {
-      spills: sheet.scrollHeight > sheet.clientHeight + 1 || document.documentElement.scrollHeight > 1056 + 1,
-      bottom: Math.max(rect(".address").bottom, rect(".steps").bottom) / 96,
-      lineBottom: rect(".line").bottom,
-      lineRight: Math.max(...parts),
-      plateBottom: rect(".plate").bottom,
-      fonts,
-    };
-  });
-  assert.ok(!layout.spills, "the card does not fit on one page; shorten card/line.txt");
-  assert.ok(layout.bottom <= 10.5, "the card runs into the bottom margin; shorten card/line.txt");
-  assert.ok(layout.lineBottom <= layout.plateBottom - 24, "the line is too long for its space; shorten card/line.txt");
-  for (const font of ["Newsreader normal", "Hanken Grotesk normal"]) {
-    assert.ok(layout.fonts.some((name) => name.replace(/"/g, "") === font), `the font ${font} did not load`);
+  const m = await page.evaluate(measureInPage);
+  assert.ok(!m.spills, "the card does not fit on one page");
+  for (const font of ["Newsreader", "Hanken Grotesk"]) assert.ok(m.fonts.includes(font), `the font ${font} did not load`);
+  assert.deepEqual(m.words, [...TITLE.split(" "), ADDRESS, NOTE], "the card carries words it should not");
+  assert.ok(m.addressLines === 1 && m.addressFits, "the address does not fit on one line");
+  const module = QR_INCHES / qr.size;
+  const code = { left: m.quiet.left + QUIET * module, top: m.quiet.top + QUIET * module, right: m.quiet.right - QUIET * module, bottom: m.quiet.bottom - QUIET * module };
+  assert.ok(Math.abs(code.right - code.left - QR_INCHES) < 0.01, `the QR code is not ${QR_INCHES}in wide`);
+  for (const piece of [...m.ink, { what: "the QR code", ...code }]) {
+    assert.ok(
+      piece.left >= SAFE_IN && piece.top >= SAFE_IN && piece.right <= 8.5 - SAFE_IN && piece.bottom <= 11 - SAFE_IN,
+      `"${piece.what}" is closer than ${SAFE_IN}in to the edge of the page`,
+    );
+  }
+  for (const piece of m.ink) {
+    const apart = piece.right <= m.quiet.left || piece.left >= m.quiet.right || piece.bottom <= m.quiet.top || piece.top >= m.quiet.bottom;
+    assert.ok(apart, `"${piece.what}" is inside the QR code's quiet zone`);
   }
 
-  const previewFile = join(CARD, "card-preview.png");
-  const shot = await page.screenshot({ path: previewFile, fullPage: false });
-
+  const shot = await page.screenshot({ path: PNG_FILE, fullPage: false });
   await page.pdf({
-    path: join(CARD, "card.pdf"),
+    path: PDF_FILE,
     width: "8.5in",
     height: "11in",
     printBackground: false,
@@ -398,28 +339,53 @@ try {
   });
   await context.close();
 
-  // Read the code back from the picture, as a phone would.
-  const png = PNG.sync.read(shot);
-  const found = jsQR(new Uint8ClampedArray(png.data.buffer, png.data.byteOffset, png.data.length), png.width, png.height);
-  assert.ok(found, "the QR code could not be read back from the card");
-  assert.ok(Buffer.from(found.data, "utf8").equals(Buffer.from(link.url, "utf8")), "the QR code reads back as something else");
-
-  const pdf = await readFile(join(CARD, "card.pdf"));
-  const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
+  const pdf = (await readFile(PDF_FILE)).toString("latin1");
+  const pages = (pdf.match(/\/Type\s*\/Page\b(?!s)/g) || []).length;
   assert.equal(pages, 1, `the PDF has ${pages} pages; it must have exactly one`);
 
+  // Read the code back from the finished page. Every reader must return the exact address.
+  const readings = [["jsQR, from the preview picture", readWithJsqr(PNG.sync.read(shot))]];
+  if (apple.tool) {
+    const proof = join(apple.dir, "proof.png");
+    const facts = JSON.parse(execFileSync(apple.tool, ["render", PDF_FILE, proof, String(PROOF_DPI)], { encoding: "utf8" }));
+    assert.deepEqual([facts.pages, facts.mediaWidth, facts.mediaHeight, facts.rotation], [1, 612, 792, 0], "the PDF is not one plain US Letter page (612 by 792 points)");
+    const png = PNG.sync.read(await readFile(proof));
+    assert.deepEqual([png.width, png.height], [8.5 * PROOF_DPI, 11 * PROOF_DPI], "the proof of the PDF is not 8.5 by 11 inches");
+
+    // In the PDF as drawn: nothing in the margin, and the quiet zone clear all the way round.
+    const light = (x, y) => Math.min(png.data[(y * png.width + x) * 4], png.data[(y * png.width + x) * 4 + 1], png.data[(y * png.width + x) * 4 + 2]);
+    const [edge, ring] = [Math.floor(SAFE_IN * PROOF_DPI) - 1, QUIET * module * PROOF_DPI];
+    const box = { x: code.left * PROOF_DPI, y: code.top * PROOF_DPI, size: QR_INCHES * PROOF_DPI };
+    for (let y = 0; y < png.height; y += 1) {
+      for (let x = 0; x < png.width; x += 1) {
+        if (light(x, y) >= 244) continue;
+        assert.ok(x >= edge && y >= edge && x < png.width - edge && y < png.height - edge, `the PDF has ink closer than ${SAFE_IN}in to the edge of the page`);
+        const inZone = x > box.x - ring + 1 && x < box.x + box.size + ring - 1 && y > box.y - ring + 1 && y < box.y + box.size + ring - 1;
+        const inCode = x > box.x - 3 && x < box.x + box.size + 2 && y > box.y - 3 && y < box.y + box.size + 2;
+        assert.ok(!inZone || inCode, "the QR code's quiet zone is not clear in the PDF");
+      }
+    }
+
+    const read = JSON.parse(execFileSync(apple.tool, ["decode", proof], { encoding: "utf8" }));
+    readings.push(
+      [`jsQR, from the PDF drawn at ${PROOF_DPI}dpi`, readWithJsqr(png)],
+      [`Apple Vision, from the PDF drawn at ${PROOF_DPI}dpi`, read.vision.length === 1 ? read.vision[0] : null],
+      [`Apple CoreImage, from the PDF drawn at ${PROOF_DPI}dpi`, read.coreimage.length === 1 ? read.coreimage[0] : null],
+    );
+  }
+  for (const [reader, text] of readings) {
+    assert.ok(text !== null, `${reader}: the QR code could not be read back from the card`);
+    assert.equal(text, LIVE_URL, `${reader}: the QR code reads back as something else`);
+  }
+
   console.log("The card is ready.");
-  console.log(`  Print this:   card/card.pdf   (US Letter, one page, actual size)`);
-  console.log(`  Preview:      card/card-preview.png`);
-  console.log(`  Web page:     card/card.html`);
-  console.log(`  QR code:      version ${qr.version}, ${qr.size} by ${qr.size} modules, error correction ${qr.level}, ${QR_INCHES} in square`);
-  console.log(`  Scan check:   read back from the picture and matches, ${Buffer.byteLength(link.url)} bytes`);
-  console.log(
-    link.wins
-      ? `  Link:         the live address plus a private gift (${link.wins} win${link.wins === 1 ? "" : "s"}) from card/gift.json`
-      : `  Link:         ${LIVE_URL}   (no card/gift.json, so no gift is attached)`,
-  );
-  console.log(`  Words:        ${line.own ? "from card/line.txt" : "the default line; put your own in card/line.txt and run this again"}`);
+  console.log("  Print this:   print/contest-desk-card.pdf   (US Letter, one page, 612 by 792 points; print at 100%, one side)");
+  console.log("  Preview:      print/contest-desk-card.png");
+  console.log(`  QR code:      ${LIVE_URL}`);
+  console.log(`                version ${qr.version}, ${qr.size} by ${qr.size} modules, error correction ${QR_LEVEL}, black on white, quiet zone ${QUIET} modules, ${QR_INCHES}in wide (${(module * 25.4).toFixed(2)}mm a module)`);
+  for (const [reader, text] of readings) console.log(`  Read back:    ${reader}: ${text}`);
+  console.log(`  Words:        ${m.words.join(" | ")}`);
 } finally {
   await browser.close();
+  if (apple.dir) await rm(apple.dir, { recursive: true, force: true });
 }

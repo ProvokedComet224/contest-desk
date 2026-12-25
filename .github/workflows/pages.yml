@@ -1,5 +1,9 @@
 # Tests the desk's logic, then publishes the site/ folder to GitHub Pages.
-# Nothing is built: site/ is served as it is.
+# Nothing is built: site/ is served as it is, apart from the service worker's version
+# stamp, which is written into the copy that is uploaded and never committed.
+#
+# Runs when a person pushes to main, when started by hand, and when the daily update
+# (refresh.yml) calls it after committing a new board.
 
 name: Deploy to GitHub Pages
 
@@ -9,30 +13,42 @@ on:
     paths:
       - "site/**"
       - "tests/**"
+      - "pipeline/**"
+      - "calendar/**"
+      - "data/**"
+      - "scripts/**"
       - "package.json"
+      - "package-lock.json"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: The commit to test and deploy. Empty means the commit that started the run.
+        type: string
+        default: ""
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# One deploy at a time. A newer run waits for the one in progress instead of cancelling it.
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # One deploy at a time. A newer run waits for the one in progress instead of cancelling it.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -40,10 +56,24 @@ jobs:
           node-version: 24
           package-manager-cache: false
 
-      # The unit tests use only Node's own test runner, so there is no install step.
+      # The pipeline's tests read a real rules PDF, which needs the one runtime
+      # dependency (unpdf). The browser test tools are dev dependencies and stay out.
+      - name: Install
+        run: npm ci --omit=dev
+
       # npm runs the script through sh, which expands tests/*.test.mjs before node sees it.
       - name: Unit tests
         run: npm test
+
+      # The same tests with the machine's clock in Tokyo and in New York: the desk must
+      # keep Pacific time whatever the device is set to.
+      - name: Unit tests in other time zones
+        run: npm run test:tz
+
+      # Writes a version worked out from the shell files into site/sw.js, so phones pick
+      # up a changed shell. Only this copy is stamped; the result is not committed.
+      - name: Stamp the service worker
+        run: node scripts/stamp-sw.mjs
 
       - name: Configure Pages
         uses: actions/configure-pages@v6

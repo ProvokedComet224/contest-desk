@@ -9,11 +9,101 @@
 // A "times" window is live from `early` minutes before each listed time to `late` minutes
 // after it (announcement drift plus the 10-minute callback). A "range" window is live from
 // start to end. A window that is not confirmed is never live.
+//
+// A span belongs to the day its listed time falls on, and is measured in minutes from that
+// day's midnight. It may reach past either end of the day: a midnight time starts at -5,
+// an 11:50 PM time ends at 1445, and a range from 11:30 PM to 12:30 AM runs 1410 to 1470.
+// liveNow() and nextUp() look at the neighbouring days for that reason. They count in clock
+// minutes, which is exact except for a span that runs through 2 AM on one of the two nights
+// a year the clocks change.
 
-import { addDays, dowOf, pacificInstant, sayTime } from "./time.js";
+import { addDays, dowOf, isYmd, pacificInstant, sayTime } from "./time.js";
 
 export const DEFAULT_EARLY = 5;
 export const DEFAULT_LATE = 15;
+const DAY = 24 * 60;
+
+// ---- a board that is safe to draw -------------------------------------------
+
+const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const isText = (value) => typeof value === "string" && value.trim() !== "";
+const isDateOrNone = (value) => value === null || value === undefined || isYmd(value);
+const isMinute = (value, max) => Number.isFinite(value) && value >= 0 && value <= max;
+
+function cleanContest(raw) {
+  if (!isObject(raw) || !isText(raw.id) || !isText(raw.title)) return null;
+  const contest = { ...raw };
+  // A date the desk cannot read is not a date it may act on. Without it the desk cannot say
+  // whether the contest is open, so it says "Unconfirmed" and never "Open".
+  for (const field of ["opens", "closes"]) {
+    if (!isDateOrNone(contest[field])) {
+      contest[field] = null;
+      contest.confirmed = false;
+    }
+  }
+  for (const field of ["todo", "track"]) if (!isText(contest[field])) delete contest[field];
+  contest.steps = Array.isArray(raw.steps) ? raw.steps.filter(isText) : [];
+  if (Array.isArray(raw.names)) contest.names = raw.names.filter((n) => isObject(n) && isText(n.name) && isText(n.station));
+  else delete contest.names;
+  return contest;
+}
+
+function cleanWindow(raw) {
+  if (!isObject(raw) || !isText(raw.id) || !isText(raw.label)) return null;
+  // A window is a time to be by the radio. One whose days, dates or times cannot be read is
+  // left out whole: the desk does not guess at when to listen.
+  if (!Array.isArray(raw.days) || !raw.days.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return null;
+  if (!isDateOrNone(raw.from) || !isDateOrNone(raw.to)) return null;
+  if (Array.isArray(raw.times)) {
+    if (!raw.times.length || !raw.times.every((t) => isMinute(t, DAY - 1))) return null;
+  } else if (!isMinute(raw.start, DAY - 1) || !isMinute(raw.end, DAY)) {
+    return null;
+  }
+  return { ...raw, phones: Array.isArray(raw.phones) ? raw.phones.filter(isText) : [] };
+}
+
+/**
+ * A board as fetched or saved, made safe to draw: a copy with every entry the page could
+ * trip over left out or made harmless, or null when it is not a board at all. Nothing is
+ * filled in or guessed. `skipped` counts the contests, windows and phones left out, so the
+ * page can say that part of the board is missing.
+ */
+export function cleanBoard(raw) {
+  if (!isObject(raw) || !isObject(raw.phones) || !Array.isArray(raw.contests) || !Array.isArray(raw.windows)) return null;
+  let skipped = 0;
+  const phones = {};
+  for (const [id, phone] of Object.entries(raw.phones)) {
+    if (isObject(phone) && isText(phone.name) && isText(phone.tel)) phones[id] = phone;
+    else skipped += 1;
+  }
+  const contests = [];
+  const ids = new Set();
+  for (const entry of raw.contests) {
+    const contest = cleanContest(entry);
+    // Two contests with one id would share one place in the page and one checkbox.
+    if (!contest || ids.has(contest.id)) {
+      skipped += 1;
+      continue;
+    }
+    ids.add(contest.id);
+    contests.push(contest);
+  }
+  const windows = [];
+  for (const entry of raw.windows) {
+    const win = cleanWindow(entry);
+    if (win) windows.push(win);
+    else skipped += 1;
+  }
+  return {
+    ...raw,
+    checked: typeof raw.checked === "string" ? raw.checked : null,
+    stale: Array.isArray(raw.stale) ? raw.stale.filter(isText) : [],
+    phones,
+    contests,
+    windows,
+    skipped,
+  };
+}
 
 export const isConfirmed = (win) => win.confirmed === true;
 export const isRange = (win) => !Array.isArray(win.times);
@@ -30,53 +120,72 @@ export function spansOn(win, ymd) {
   if (!runsOn(win, ymd)) return [];
   if (isRange(win)) {
     if (!Number.isFinite(win.start) || !Number.isFinite(win.end)) return [];
-    return [{ at: win.start, start: win.start, end: win.end }];
+    // An end earlier than the start is on the next day.
+    const end = win.end < win.start ? win.end + DAY : win.end;
+    return [{ at: win.start, start: win.start, end }];
   }
   const early = Number.isFinite(win.early) ? win.early : DEFAULT_EARLY;
   const late = Number.isFinite(win.late) ? win.late : DEFAULT_LATE;
   return [...win.times].sort((a, b) => a - b).map((at) => ({ at, start: at - early, end: at + late }));
 }
 
-/** Confirmed windows that are live at this Pacific moment. `now` comes from pacificParts(). */
+/**
+ * Confirmed windows that are live at this Pacific moment. `now` comes from pacificParts().
+ * Each item is { window, ymd, at, start, end, endsIn }: `ymd` is the day the span belongs to
+ * (yesterday for one still running after midnight, tomorrow for one that has started early),
+ * `start` and `end` are minutes from that day's midnight, and `endsIn` is minutes left.
+ * The one that ends soonest comes first.
+ */
 export function liveNow(windows, now) {
   const live = [];
   for (const win of windows) {
     if (!isConfirmed(win)) continue;
-    for (const span of spansOn(win, now.ymd)) {
-      if (now.minutes >= span.start && now.minutes < span.end) {
-        live.push({ window: win, ymd: now.ymd, ...span });
+    for (const shift of [-1, 0, 1]) {
+      const ymd = shift === 0 ? now.ymd : addDays(now.ymd, shift);
+      const minutes = now.minutes - shift * DAY;
+      for (const span of spansOn(win, ymd)) {
+        if (minutes >= span.start && minutes < span.end) {
+          live.push({ window: win, ymd, ...span, endsIn: span.end - minutes });
+        }
       }
     }
   }
-  return live.sort((a, b) => a.end - b.end);
+  return live.sort((a, b) => a.endsIn - b.endsIn);
 }
 
 /**
  * The next confirmed span that has not started yet, looking up to `horizon` days ahead.
  * Returns { window, ymd, at, start, end, instant } or null. `instant` is the listed time.
+ * A span that liveNow() already reports is never returned here.
  */
 export function nextUp(windows, now, horizon = 400) {
   const confirmed = windows.filter(isConfirmed);
+  let best = null;
   for (let i = 0; i <= horizon; i += 1) {
+    // A span on the following day can start before midnight, so the day after the first
+    // day with anything on it is looked at too before the earliest is chosen.
+    if (best && best.day < i - 1) break;
     const ymd = addDays(now.ymd, i);
-    let best = null;
     for (const win of confirmed) {
       for (const span of spansOn(win, ymd)) {
-        if (i === 0 && span.start <= now.minutes) continue;
-        if (!best || span.start < best.start) best = { window: win, ymd, ...span };
+        const begins = i * DAY + span.start; // minutes from today's midnight
+        if (begins <= now.minutes) continue;
+        if (!best || begins < best.begins) best = { begins, day: i, found: { window: win, ymd, ...span } };
       }
     }
-    if (best) return { ...best, instant: pacificInstant(best.ymd, best.at) };
   }
-  return null;
+  return best ? { ...best.found, instant: pacificInstant(best.found.ymd, best.found.at) } : null;
 }
 
 /**
  * The next `days` days as an agenda. Confirmed windows become one row per day; a day's
  * listed times are gathered into that row. Contest deadlines falling in range are added.
  * Unconfirmed windows that could run in range are returned separately, once each.
+ *
+ * Pass `nowMinutes` (the Pacific minute of the day, from pacificParts()) to leave out
+ * today's times that are already over. Without it, every one of today's times is listed.
  */
-export function agenda(board, today, days = 7) {
+export function agenda(board, today, days = 7, nowMinutes = null) {
   const windows = board.windows || [];
   const contests = board.contests || [];
   const out = [];
@@ -85,7 +194,8 @@ export function agenda(board, today, days = 7) {
     const items = [];
     for (const win of windows) {
       if (!isConfirmed(win)) continue;
-      const spans = spansOn(win, ymd);
+      let spans = spansOn(win, ymd);
+      if (i === 0 && Number.isFinite(nowMinutes)) spans = spans.filter((span) => span.end > nowMinutes);
       if (spans.length) items.push({ kind: "window", window: win, spans, sort: spans[0].start });
     }
     for (const contest of contests) {
@@ -133,9 +243,14 @@ export function sayDays(win) {
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
 }
 
-/** Open, opens, closes, closed or unconfirmed, from a contest's dates. */
+/**
+ * Open, opens, closes, closed or unconfirmed, from a contest's dates.
+ * Like a window, a contest counts as confirmed only when the board says so outright:
+ * `confirmed: true`, and no `confidence: "unconfirmed"` beside it. Anything else, a missing
+ * flag included, reads "Unconfirmed" and never "Open".
+ */
 export function contestStatus(contest, today) {
-  if (contest.confirmed === false) return { state: "unconfirmed" };
+  if (contest.confirmed !== true || contest.confidence === "unconfirmed") return { state: "unconfirmed" };
   if (contest.opens && today < contest.opens) return { state: "opens", date: contest.opens };
   if (contest.closes && today > contest.closes) return { state: "closed", date: contest.closes };
   if (contest.closes) return { state: "closes", date: contest.closes };

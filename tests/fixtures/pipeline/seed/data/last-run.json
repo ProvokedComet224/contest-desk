@@ -1,0 +1,27 @@
+{
+  "ran": "2026-12-24T22:05:00-08:00",
+  "checked": "2026-12-24T22:05:00-08:00",
+  "stale": [],
+  "stations": {
+    "now": {
+      "ok": true,
+      "checked": "2026-12-24T22:05:00-08:00",
+      "contests": 2,
+      "notes": []
+    },
+    "knci": {
+      "ok": true,
+      "checked": "2026-12-24T22:05:00-08:00",
+      "contests": 3,
+      "notes": []
+    },
+    "mix": {
+      "ok": true,
+      "checked": "2026-12-24T22:05:00-08:00",
+      "contests": 2,
+      "notes": [
+        "rules PDF not read (403 for https://mix96sac.com/wp-content/uploads/sites/4/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf); not asking this station for another PDF today"
+      ]
+    }
+  }
+}

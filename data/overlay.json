@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "about": "Kept by hand. The pipeline reads this file and never writes it. It gives contests their stable ids, joins one contest that runs under several names, pins an entry that has no current page, and holds the labels and sentences a person wrote. The phone table is the verified list in CONTRACT.md.",
+  "stations": {
+    "now": {
+      "name": "Now 100.5",
+      "site": "https://now100fm.com",
+      "group": "main"
+    },
+    "knci": {
+      "name": "New Country 105.1",
+      "site": "https://kncifm.com",
+      "group": "sister"
+    },
+    "mix": {
+      "name": "Mix 96",
+      "site": "https://mix96sac.com",
+      "group": "sister"
+    }
+  },
+  "phones": {
+    "now": {
+      "name": "Now 100.5",
+      "tel": "+19168661005",
+      "show": "(916) 866-1005",
+      "use": "Call and text line",
+      "text": true
+    },
+    "knci": {
+      "name": "New Country 105.1",
+      "tel": "+18008501051",
+      "show": "1-800-850-1051",
+      "use": "Cash contest callback line",
+      "text": false
+    },
+    "mix": {
+      "name": "Mix 96",
+      "tel": "+19169999696",
+      "show": "(916) 999-9696",
+      "use": "Cash contest callback line",
+      "text": false
+    }
+  },
+  "windowWords": {
+    "call": {
+      "live": "The cue to call can come any minute. Call the station yourself when you hear it.",
+      "how": "Listen for the cue, then call the station yourself.",
+      "tip": "Be listening 5 minutes early."
+    },
+    "text": {
+      "live": "The cue to text can air any minute. Text the keyword yourself when you hear it.",
+      "how": "Listen for the cue, then text the keyword yourself.",
+      "tip": "Be listening 5 minutes early."
+    }
+  },
+  "contests": [
+    {
+      "id": "cash",
+      "members": [
+        {
+          "station": "now",
+          "slug": "nows-your-chance-at-grand-in-your-hand",
+          "name": "Grand In Your Hand"
+        },
+        {
+          "station": "knci",
+          "slug": "double-your-paycheck-with-105-1-knci",
+          "name": "Double Your Paycheck"
+        },
+        {
+          "station": "mix",
+          "slug": "you-could-be-our-next-employee-of-the-day",
+          "name": "Employee of the Day"
+        }
+      ],
+      "set": {
+        "station": "Now 100.5, New Country 105.1 and Mix 96",
+        "title": "$50,000 cash contest",
+        "track": "I've registered",
+        "todo": "Register for the cash contest"
+      },
+      "sources": [
+        {
+          "fields": [
+            "station",
+            "names"
+          ],
+          "station": "now",
+          "quote": "This is a multi-station contest. Local winners only."
+        },
+        {
+          "fields": [
+            "names"
+          ],
+          "station": "knci",
+          "quote": "five chances every Tuesday and Thursday to WIN with 105.1 KNCI’s Double Your Paycheck"
+        },
+        {
+          "fields": [
+            "names"
+          ],
+          "station": "mix",
+          "quote": "five chances every Tuesday and Thursday to WIN with Mix96’s Employee of the Day"
+        }
+      ],
+      "windows": [
+        {
+          "id": "cash-calls",
+          "action": "call",
+          "label": "Cash contest name call",
+          "early": 5,
+          "late": 15,
+          "live": "Names are being read about now. If you hear yours, call the station that read it within 10 minutes.",
+          "how": "Listen for your name. If you hear it, call that station within 10 minutes.",
+          "tip": "Be listening 5 minutes early."
+        }
+      ]
+    },
+    {
+      "id": "hb5",
+      "pinned": {
+        "contest": {
+          "group": "main",
+          "station": "Now 100.5",
+          "title": "Hella Big 5",
+          "kind": "Weeknight text contest",
+          "prize": null,
+          "value": null,
+          "methods": [
+            "text"
+          ],
+          "steps": [
+            "In the last run checked (September 28 to October 2, 2026), the cue to text aired on weeknights between 8:25 and 9:35 PM.",
+            "Text that night's keyword to (916) 866-1005. One entry per keyword.",
+            "Winners were drawn at about 10 AM the next weekday and phoned, so keep your ringer on."
+          ],
+          "fine": "The station runs this in one-week bursts. Listen tonight or check the station's contest page to see if one is on this week.",
+          "link": "https://now100fm.com/contests/",
+          "rules": null,
+          "opens": null,
+          "closes": null,
+          "confirmed": false,
+          "confidence": "unconfirmed",
+          "sources": [
+            {
+              "fields": [
+                "steps",
+                "windows"
+              ],
+              "url": "https://now100fm.com/contests/",
+              "quote": null,
+              "note": "Pattern from the Sept 28 to Oct 2, 2026 run. Not confirmed for this week."
+            }
+          ]
+        },
+        "windows": [
+          {
+            "id": "hb5",
+            "label": "Hella Big 5 text window",
+            "days": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "start": 1225,
+            "end": 1295,
+            "from": null,
+            "to": null,
+            "action": "text",
+            "phones": [
+              "now"
+            ],
+            "confirmed": false,
+            "live": "The cue to text can air any minute. Text the keyword yourself when you hear it.",
+            "how": "Listen for the cue, then text that night's keyword.",
+            "tip": "Only when a Hella Big 5 is running that week."
+          }
+        ]
+      }
+    },
+    {
+      "id": "imax-now",
+      "members": [
+        {
+          "station": "now",
+          "slug": "now-imax-squad"
+        }
+      ]
+    },
+    {
+      "id": "knci-minute",
+      "members": [
+        {
+          "station": "knci",
+          "slug": "win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now"
+        }
+      ]
+    },
+    {
+      "id": "knci-imax",
+      "members": [
+        {
+          "station": "knci",
+          "slug": "kncis-movie-crew"
+        }
+      ]
+    },
+    {
+      "id": "mix-imax",
+      "members": [
+        {
+          "station": "mix",
+          "slug": "mix-movie-club"
+        }
+      ]
+    }
+  ]
+}

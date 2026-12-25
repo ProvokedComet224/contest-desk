@@ -1,0 +1,23 @@
+{
+  "station": "now",
+  "slug": "now-imax-squad",
+  "title": { "value": "NOW IMAX Squad", "quotes": ["NOW IMAX Squad – Enter to Win Esquire IMAX Tickets!"], "from": "page" },
+  "prize": { "value": "One ticket for the winner and three tickets for their guests to the Esquire IMAX Theatre", "quotes": ["one (1) ticket for winner and three (3) tickets for their", "guests to the Esquire IMAX Theatre"], "from": "rules" },
+  "value": { "value": 70, "quotes": ["Approximate Retail Value (“ARV”) of the prize(s) is $70"], "from": "rules" },
+  "methods": { "value": ["online"], "quotes": ["win Esquire IMAX tickets to upcoming releases by entering your email below"], "from": "page" },
+  "steps": [
+    { "value": "Join the NOW IMAX Squad by entering your email on the contest page.", "quotes": ["Join the NOW IMAX Squad for your chance to win", "by entering your email below"], "from": "page" },
+    { "value": "Complete and submit the online entry form during the entry period.", "quotes": ["complete and submit the online entry form during the Entry Period"], "from": "rules" },
+    { "value": "Winners are notified by telephone.", "quotes": ["will be notified of winning by telephone at the time of the"], "from": "rules" },
+    { "value": "Pick up or claim your prize within 30 days of winning.", "quotes": ["All prizes must be picked up or claimed within THIRTY (30) days of winning"], "from": "rules" }
+  ],
+  "fine": [
+    { "value": "You must be a legal U.S. resident of California, 18 or older.", "quotes": ["legal U.S. residents of the state of", "California, eighteen (18) years of age or older"], "from": "rules" },
+    { "value": "You must live in Yolo, Sacramento, Sutter, Nevada, Placer or El Dorado County.", "quotes": ["this includes Yolo, Sacramento, Sutter,", "Nevada, Placer, and El Dorado Counties"], "from": "rules" },
+    { "value": "Only one entry per person, whatever the method of entry.", "quotes": ["Only one (1) entry per person is permitted regardless of the method of entry"], "from": "rules" },
+    { "value": "Tickets are valid only on the dates printed on them and are not refundable.", "quotes": ["Tickets are valid only", "on the date(s) printed on the tickets, and they are not refundable or"], "from": "rules" }
+  ],
+  "opens": { "value": "2026-01-01", "quotes": ["may enter online beginning on January 1, 2026,"], "from": "rules" },
+  "closes": { "value": "2026-12-31", "quotes": ["ending on December 31, 2026, at 11:59PM"], "from": "rules" },
+  "windows": []
+}

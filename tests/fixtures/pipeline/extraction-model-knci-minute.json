@@ -1,0 +1,39 @@
+{
+  "station": "knci",
+  "slug": "win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now",
+  "title": { "value": "$1000 Minute to Win It", "quotes": ["when you play $1000 Minute to Win It"], "from": "page" },
+  "prize": { "value": "$1,000", "quotes": ["WIN $1,000 every weekday morning at 6AM"], "from": "page" },
+  "value": { "value": 1000, "quotes": ["Each prize consists of $1000"], "from": "rules" },
+  "methods": { "value": ["online"], "quotes": ["REGISTER BELOW for your chance to play"], "from": "page" },
+  "steps": [
+    { "value": "Register on the contest page for your chance to play.", "quotes": ["REGISTER BELOW for your chance to play"], "from": "page" },
+    { "value": "After you sign up, a representative will contact you to confirm.", "quotes": ["a representative will contact you to confirm participation"], "from": "page" },
+    { "value": "Correctly answer 10 questions in 60 seconds to win $1,000.", "quotes": ["Correctly answer 10 Questions in 60 Seconds and WIN $1,000!"], "from": "page" },
+    { "value": "The official rules also say to listen each weekday for the cue to call.", "quotes": ["listen to the Station each weekday", "personality to announce the cue to call"], "from": "rules" },
+    { "value": "On the cue, call the contest line at (800) 850-1051. The first caller must guess the correct answer.", "quotes": ["contest line: (800) 850-1051 after Pat and/or Cody", "the first caller must guess the correct"], "from": "rules" }
+  ],
+  "fine": [
+    { "value": "You must be 18+ to play.", "quotes": ["Anyone signing up MUST be 18+ to play"], "from": "page" },
+    { "value": "You must be a California resident aged 18 or older.", "quotes": ["California, eighteen (18) years of age or older"], "from": "rules" },
+    { "value": "You must live in Yolo, Sacramento, Sutter, Nevada, Placer or El Dorado County.", "quotes": ["this includes Yolo, Sacramento, Sutter,", "Nevada, Placer, and El Dorado Counties"], "from": "rules" },
+    { "value": "You can be a winner only once during the contest.", "quotes": ["a listener may be a winner only once during the Contest"], "from": "rules" },
+    { "value": "Dates and times are confirmed first come, first served.", "quotes": ["Dates/times are confirmed on a first come, first served basis"], "from": "page" },
+    { "value": "If you won a prize valued at $1,000 or more in the 12 months before entering, you are not eligible.", "quotes": ["have won a prize valued at $1,000 or", "more in the twelve (12) months prior to entering the current contest"], "from": "rules" }
+  ],
+  "opens": { "value": "2026-01-20", "quotes": ["Contest begins on Tuesday, January 20, 2026"], "from": "rules" },
+  "closes": { "value": "2026-12-31", "quotes": ["ends on Friday, December 31, 2026"], "from": "rules" },
+  "windows": [
+    {
+      "action": { "value": "call", "quotes": ["the on-air talent will solicit listeners to call"], "from": "rules" },
+      "days": { "value": [1, 2, 3, 4, 5], "quotes": ["listen to the Station each weekday"], "from": "rules" },
+      "times": null,
+      "start": { "value": 360, "quotes": ["at 6AM PST-7AM PST and ending on"], "from": "rules" },
+      "end": { "value": 420, "quotes": ["at 6AM PST-7AM PST and ending on"], "from": "rules" },
+      "from": { "value": "2026-01-20", "quotes": ["Contest begins on Tuesday, January 20, 2026"], "from": "rules" },
+      "to": { "value": "2026-12-31", "quotes": ["ends on Friday, December 31, 2026"], "from": "rules" },
+      "phones": [
+        { "value": "(800) 850-1051", "quotes": ["contest line: (800) 850-1051 after Pat and/or Cody"], "from": "rules" }
+      ]
+    }
+  ]
+}

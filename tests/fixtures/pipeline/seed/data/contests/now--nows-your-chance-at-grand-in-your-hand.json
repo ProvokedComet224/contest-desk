@@ -1,0 +1,79 @@
+{
+  "station": "now",
+  "slug": "nows-your-chance-at-grand-in-your-hand",
+  "by": "hand",
+  "at": "2026-12-24",
+  "basis": {
+    "modified": "2026-12-23T11:01:20",
+    "rulesUrl": "https://now100fm.com/wp-content/uploads/sites/5/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf",
+    "rulesSha256": "5cfd017401a85e1c22158a885493bc4a4264883b935b000b492b0c93e5129ff9",
+    "textSha256": "3bbf9303abe7e26bd9f19a8fb3f973e90805a6ed7029cffe1b5408bf96a7529e"
+  },
+  "contest": {
+    "title": "$50,000 cash contest",
+    "prize": "$1,000 per winner, plus $250 if a friend you referred wins",
+    "value": 1000,
+    "methods": [
+      "online"
+    ],
+    "steps": [
+      "Register once online, from the station's page. One entry covers all three stations.",
+      "Entries close Friday, March 12, 2027 at 11:59 PM.",
+      "Names are read on Tuesdays and Thursdays from January 12 through March 30, at about 8 AM, 10 AM, noon, 2 PM and 4 PM. They can come 5 minutes early or late.",
+      "Hear your name? Call the station that read it within 10 minutes. You have to make the call yourself."
+    ],
+    "fine": "Open to adults 18 and older living in El Dorado, Nevada, Placer, Sacramento, Sutter or Yolo County. One $1,000 prize per household. Anyone who won $600 or more from these three stations in the 60 days before a prize award can't take the $1,000.",
+    "opens": "2026-12-22",
+    "closes": "2027-03-12",
+    "confirmed": true,
+    "sources": [
+      {
+        "fields": [
+          "windows.from",
+          "windows.days"
+        ],
+        "url": "https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/",
+        "quote": "Starting Tuesday, January 12, you’ll get five chances every Tuesday and Thursday"
+      },
+      {
+        "fields": [
+          "prize",
+          "steps",
+          "fine",
+          "opens",
+          "closes",
+          "windows.times",
+          "windows.to"
+        ],
+        "url": "https://now100fm.com/wp-content/uploads/sites/5/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf",
+        "quote": null,
+        "note": "Official rules, as read on Dec 24, 2026. No quote stored yet."
+      }
+    ]
+  },
+  "windows": [
+    {
+      "action": "call",
+      "days": [
+        2,
+        4
+      ],
+      "times": [
+        480,
+        600,
+        720,
+        840,
+        960
+      ],
+      "from": "2027-01-12",
+      "to": "2027-03-30",
+      "phones": [
+        "now",
+        "knci",
+        "mix"
+      ],
+      "confirmed": true
+    }
+  ],
+  "rejected": []
+}

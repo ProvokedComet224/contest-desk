@@ -1,0 +1,77 @@
+{
+  "station": "now",
+  "slug": "nows-your-chance-at-grand-in-your-hand",
+  "title": { "value": "Grand In Your Hand", "quotes": ["WIN with NOW 100.5’s Grand In Your Hand"], "from": "page" },
+  "prize": {
+    "value": "$1,000 per winner, plus a $250 referral bonus when a friend you referred wins",
+    "quotes": ["a One Thousand Dollar ($1,000) main prize", "referring Entrant will also receive a $250 referral bonus"],
+    "from": "rules"
+  },
+  "value": { "value": 1000, "quotes": ["a One Thousand Dollar ($1,000) main prize"], "from": "rules" },
+  "methods": { "value": ["online"], "quotes": ["may enter only through the online entry methods described"], "from": "rules" },
+  "steps": [
+    {
+      "value": "Register once online. One entry covers all three stations.",
+      "quotes": ["Only one (1) entry per eligible Entrant is permitted during the Entry Period"],
+      "from": "rules"
+    },
+    {
+      "value": "Entries close Friday, March 12, 2027 at 11:59pm PT.",
+      "quotes": ["ending on Friday, March 12, 2027 at 11:59pm PT"],
+      "from": "rules"
+    },
+    {
+      "value": "Names are read on Tuesdays and Thursdays at about 8:00am, 10:00am, 12:00pm, 2:00pm and 4:00pm, up to five (5) minutes early or late.",
+      "quotes": [
+        "listen to the Stations Tuesdays and Thursdays at or",
+        "around 8:00am (PT), 10:00am (PT), 12:00pm (PT), 2:00pm (PT) and 4:00pm (PT)",
+        "Announcements may occur up to five (5)"
+      ],
+      "from": "rules"
+    },
+    {
+      "value": "If you hear your name, call the station that read it within ten (10) minutes.",
+      "quotes": ["the selected Entrant will have ten (10)", "minutes from the time their name is actually announced on air to call back"],
+      "from": "rules"
+    }
+  ],
+  "fine": [
+    {
+      "value": "You must be eighteen (18) or older and live in El Dorado, Nevada, Placer, Sacramento, Yolo or Sutter County.",
+      "quotes": ["eighteen (18) years of age or older", "El Dorado, Nevada, Placer, Sacramento, Yolo, and Sutter Counties"],
+      "from": "rules"
+    },
+    {
+      "value": "Only one (1) $1,000 main prize per household.",
+      "quotes": ["Only one (1) $1,000 main prize per household is permitted during the Contest"],
+      "from": "rules"
+    },
+    {
+      "value": "You cannot win if you won prizes worth $600 or more from these stations within sixty (60) days before.",
+      "quotes": ["with a total stated value of $600 or more from KNCI, KYMX, or", "KZZO within sixty (60) days prior to the awarding of a prize"],
+      "from": "rules"
+    }
+  ],
+  "opens": { "value": "2026-12-22", "quotes": ["beginning on Tuesday, December 22, 2026, at 3:00pm Pacific Time"], "from": "rules" },
+  "closes": { "value": "2027-03-12", "quotes": ["ending on Friday, March 12, 2027 at 11:59pm PT"], "from": "rules" },
+  "windows": [
+    {
+      "action": { "value": "call", "quotes": ["minutes from the time their name is actually announced on air to call back"], "from": "rules" },
+      "days": { "value": [2, 4], "quotes": ["listen to the Stations Tuesdays and Thursdays at or"], "from": "rules" },
+      "times": {
+        "value": [480, 600, 720, 840, 960],
+        "quotes": ["around 8:00am (PT), 10:00am (PT), 12:00pm (PT), 2:00pm (PT) and 4:00pm (PT)"],
+        "from": "rules"
+      },
+      "start": null,
+      "end": null,
+      "from": { "value": "2027-01-12", "quotes": ["Beginning on Tuesday, January 12, 2027 at approximately 8:00am (PT)"], "from": "rules" },
+      "to": { "value": "2027-03-30", "quotes": ["following the final scheduled announcement on Tuesday, March 30, 2027, at"], "from": "rules" },
+      "phones": [
+        { "value": "1 (800) 850-1051", "quotes": ["announced at KNCI – 1 (800) 850-1051,"], "from": "rules" },
+        { "value": "(916) 866-1005", "quotes": ["KZZO – (916) 866-1005, or KYMX – (916) 999-9696"], "from": "rules" },
+        { "value": "(916) 999-9696", "quotes": ["KZZO – (916) 866-1005, or KYMX – (916) 999-9696"], "from": "rules" }
+      ]
+    }
+  ]
+}

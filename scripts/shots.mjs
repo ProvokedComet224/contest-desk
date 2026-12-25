@@ -57,7 +57,7 @@ const STATES = {
     win("b", "Movie passes", "knci", "2026-11-20", 40),
   ],
 };
-const seed = args.state ? { v: 1, wins: STATES[args.state] ?? [], checks: {}, gifts: [], board: null, boardSavedAt: null } : null;
+const seed = args.state ? { v: 1, wins: STATES[args.state] ?? [], checks: {}, starters: [], board: null, boardSavedAt: null } : null;
 
 async function act(page, action) {
   if (action === "form") await page.click("[data-add]");

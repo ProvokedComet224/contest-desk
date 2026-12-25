@@ -7,7 +7,7 @@ What every part of this project agrees on. If you change something here, change 
 1. The desk helps her. It never enters for her. Only `tel:` links, `sms:` links with an empty body, and copy-to-clipboard may touch a station's number. No code sends a text, places a call or submits a form to a station.
 2. Never invent a contest fact. Every fact comes from a station page or rules PDF, with its source URL stored beside it. Unknown means `null`, shown as "Details on the station's page". A phone number is shown only if it is in the verified list below or appears verbatim in fetched source text.
 3. No station or brand look-alike. Station names are plain text.
-4. The repo and site are public. Never commit a last name, a home address, a personal phone number, or any win data. Use "Susan" and "Mom" only. `contest-desk-brief.md` and `card/` are private and git-ignored.
+4. The repo and site are public. Never commit a last name, a home address, a personal phone number, or any win data. Use no names. `contest-desk-brief.md` and `card/` are private and git-ignored.
 5. No tax or legal advice. State a station rule and stop.
 6. Every screen with contest data shows when it was last checked. Older than 3 days shows "This board may be out of date".
 
@@ -22,7 +22,7 @@ site/                      the published site (GitHub Pages serves this folder)
   js/time.js               Pacific time and civil-day math          (logic)
   js/rules.js              prize waits, 60-day cash rule            (logic)
   js/windows.js            live windows, agenda, contest status     (logic)
-  js/store.js              localStorage, migration, backup, gift    (logic)
+  js/store.js              localStorage, migration, backup, starter    (logic)
   js/app.js                rendering and events                     (integration)
   sw.js, manifest.webmanifest                                       (integration)
   board.json               the only data the front end needs        (pipeline writes it)
@@ -30,9 +30,11 @@ site/                      the published site (GitHub Pages serves this folder)
   fonts/, icons/           self-hosted fonts, moonflower, app icons
 tests/                     node --test; logic.test.mjs, e2e.test.mjs, plus pipeline and calendar tests
 scripts/                   serve.mjs, shots.mjs, moonflower.mjs, make-icons.mjs, make-card.mjs
-pipeline/                  the daily fetch, extract, validate, build (step 2)
-data/                      raw snapshots, per-contest extractions, last-run.json
-card/                      the printable card and its private gift link (git-ignored)
+pipeline/                  the daily fetch, extract, validate, build
+calendar/                  builds site/calendar.ics from site/board.json
+data/                      overlay.json, per-contest records, last-run.json (data/raw/ is git-ignored)
+print/                     the printable card (generated, git-ignored)
+card/                      private notes for the privacy check (git-ignored)
 .github/workflows/         pages.yml (deploy), refresh.yml (daily pipeline)
 ```
 
@@ -100,13 +102,13 @@ The front end computes status (Open, Opens, Closes, Closed, Unconfirmed) from `o
 One `localStorage` key, `contest-desk`:
 
 ```jsonc
-{ "v": 1, "wins": [Win], "checks": { "<contestId>": true }, "gifts": ["<giftId>"], "board": Board | null, "boardSavedAt": "ISO" | null }
+{ "v": 1, "wins": [Win], "checks": { "<contestId>": true }, "starters": ["<starterId>"], "board": Board | null, "boardSavedAt": "ISO" | null }
 // Win: { "id", "prize", "station": "now"|"knci"|"mix"|"other", "date": "YYYY-MM-DD"|null, "year": 2019|null, "value": number|null, "confirm": boolean }
 ```
 
 Bump `VERSION` in `store.js` and add a migration for any change. Never drop a field.
 
-A link may carry starter wins in its fragment: `#gift=<base64url of {"w":[[prize, station, date, value?]]}>`. The fragment never leaves the phone. The printed card uses it so that no win is written into this public repo. The manifest has no `start_url` on purpose, so Add to Home Screen keeps the link she opened; in-page links scroll with `data-jump` and never change the address.
+A link may carry starter wins in its fragment: `#starter=<base64url of {"w":[[prize, station, date, value?]]}>`. The fragment never leaves the phone. A link made by hand can use it so that no win is written into this public repo. The manifest has no `start_url` on purpose, so Add to Home Screen keeps the link she opened; in-page links scroll with `data-jump` and never change the address.
 
 ## Element ids and hooks (HTML, CSS and JS all rely on these)
 
@@ -125,8 +127,10 @@ Static in `index.html`:
 | `foot-checked` | last-checked line in the footer |
 | `say` | polite live region for announcements |
 
+Setup folds added later: `alerts` (`alerts-link`, `alerts-address`, `alerts-copy`) and `computer` (`computer-send`, `computer-note`, `computer-mail-line`, `computer-mail`, `computer-address`, `computer-copy`). Today may carry `hold-note`.
+
 Rendered by `app.js`: `today-head` (the page's one `h1`), `countdown`, `c-<contestId>` (a board entry), `win-<winId>`, `winform`, `form-error`, `wins-note`, `import-file`.
 
-Behaviour hooks, as `data-` attributes: `data-jump="<id>"`, `data-copy="<text>"`, `data-check="<contestId>"`, `data-edit="<winId>"`, `data-remove="<winId>"`, `data-add`, `data-add-year`, `data-cancel`, `data-copy-list`, `data-export`, `data-import`, `data-status="open|soon|closed|unconfirmed"`.
+Behaviour hooks, as `data-` attributes: `data-jump="<id>"`, `data-copy="<text>"`, `data-check="<contestId>"`, `data-edit="<winId>"`, `data-remove="<winId>"`, `data-add`, `data-add-year`, `data-cancel`, `data-copy-list`, `data-export`, `data-import`, `data-status="open|soon|closed|unconfirmed"`, `data-send`, `data-hold="prizes|cash"`, `data-until`, `data-copy-what`, `data-need="date"`.
 
 Class names are owned by `desk.css`. `app.js` writes them in its templates, so renaming a class means changing both.

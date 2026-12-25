@@ -1,0 +1,39 @@
+{
+  "ran": "2026-12-24T23:57:43-08:00",
+  "checked": "2026-12-24T23:57:43-08:00",
+  "stale": [],
+  "stations": {
+    "now": {
+      "ok": true,
+      "checked": "2026-12-24T23:57:43-08:00",
+      "contests": 2,
+      "notes": [
+        "rules PDF not read (403 for https://now100fm.com/wp-content/uploads/sites/5/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf); not asking this station for another PDF today"
+      ]
+    },
+    "knci": {
+      "ok": true,
+      "checked": "2026-12-24T23:57:43-08:00",
+      "contests": 3,
+      "notes": [
+        "rules PDF not read (403 for https://kncifm.com/wp-content/uploads/sites/6/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf); not asking this station for another PDF today"
+      ]
+    },
+    "mix": {
+      "ok": true,
+      "checked": "2026-12-24T23:57:43-08:00",
+      "contests": 2,
+      "notes": [
+        "rules PDF not read (403 for https://mix96sac.com/wp-content/uploads/sites/4/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027-RC-Edits-004-1.pdf); not asking this station for another PDF today"
+      ]
+    }
+  },
+  "extraction": [],
+  "board": {
+    "contests": 6,
+    "confirmed": 5,
+    "windows": 2,
+    "confirmedWindows": 1,
+    "needsReview": 0
+  }
+}

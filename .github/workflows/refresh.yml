@@ -1,0 +1,273 @@
+# The daily update. Reads the three stations' public contest lists, has the extractor read
+# whatever is new or changed, checks every fact against the station's own text, rebuilds
+# site/board.json and site/calendar.ics, commits them with data/, and deploys the site.
+#
+# Three jobs, each with only the permissions it needs:
+#   collect   reads the stations and runs the extractor. It cannot write to the repository.
+#   publish   checks the extractor's files, builds, tests, commits and updates the one
+#             "Contest desk: needs review" issue. Plain rules only.
+#   deploy    tests again and publishes site/ to GitHub Pages (pages.yml).
+#
+# With no CLAUDE_CODE_OAUTH_TOKEN secret, or if the extractor fails, the run still
+# finishes: titles, links and status update, and details that could not be read are
+# left blank. See "The daily update" in README.md.
+
+name: Refresh the board
+
+on:
+  schedule:
+    # 13:17 UTC every day: 5:17 AM in California in winter, 6:17 AM in summer, well before
+    # the first on-air window. An odd minute keeps clear of the top-of-the-hour queue.
+    - cron: "17 13 * * *"
+  workflow_dispatch:
+
+# Nothing by default. Each job asks for what it needs.
+permissions: {}
+
+# One update at a time. A second run waits for the first.
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    name: Read the stations
+    # A manual run from another branch would publish that branch's data. Main only.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      # A step cannot test a secret directly, so the test is made here.
+      HAS_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
+    outputs:
+      pending: ${{ steps.diff.outputs.pending }}
+      extracted: ${{ steps.inbox.outputs.files }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+        with:
+          # This job never pushes, so no credential is left in the folder the extractor can read.
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install
+        run: npm ci --omit=dev
+
+      # GET requests only, at most one a second. A station that cannot be read keeps its
+      # last good data and is listed as stale.
+      - name: Fetch the stations
+        run: node pipeline/run.mjs fetch
+
+      - name: List what is new or changed
+        id: diff
+        run: node pipeline/run.mjs diff
+
+      - name: Load the extractor's instructions
+        id: prompt
+        if: steps.diff.outputs.pending != '0' && env.HAS_TOKEN == 'true'
+        run: node pipeline/run.mjs prompt
+
+      # Saved before the extractor runs, so the text the facts are checked against is the
+      # text that was fetched, whatever the extractor does afterwards.
+      - name: Save the station text
+        uses: actions/upload-artifact@v7
+        with:
+          name: station-data
+          path: |
+            data/raw
+            data/pending.json
+            data/last-run.json
+          if-no-files-found: error
+          retention-days: 7
+
+      # The extractor is given data/ and nothing else to read.
+      - name: Leave only data/ in the folder
+        if: steps.prompt.outcome == 'success'
+        run: find . -mindepth 1 -maxdepth 1 ! -name data ! -name .git -exec rm -rf {} +
+
+      # The extractor reads the saved text and writes one JSON file per contest into
+      # data/extracted/. It has file tools only (no shell, no web, no GitHub tools), may
+      # write only under data/extracted/, and anything no rule allows is denied. If this
+      # step fails, the run carries on without it.
+      - name: Read the changed contests
+        id: extract
+        if: steps.prompt.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 20
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          prompt: ${{ steps.prompt.outputs.text }}
+          claude_args: |
+            --restricted
+            --strict-mcp-config
+            --permission-mode default
+            --tools "Read,Write,Edit,Glob,Grep"
+            --allowedTools "Read(./data/**),Edit(./data/extracted/**)"
+            --disallowedTools "mcp__*"
+            --max-turns 60
+
+      - name: Count the extractor's files
+        id: inbox
+        if: always()
+        run: |
+          if [ -n "$(find data/extracted -maxdepth 1 -type f -name '*.json' 2>/dev/null | head -n 1)" ]; then
+            echo "files=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "files=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save the extractor's files
+        if: steps.inbox.outputs.files == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: extracted
+          path: data/extracted/*.json
+          retention-days: 7
+
+  publish:
+    name: Check, build and publish
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # commit the board, the calendar and data/
+      issues: write # keep the one "needs review" issue up to date
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install
+        run: npm ci --omit=dev
+
+      # data/overlay.json and data/contests/ come from the repository. The station text,
+      # the pending list and the run summary come from the collect job.
+      - name: Clear the old station text
+        run: rm -rf data/raw data/extracted data/pending.json
+
+      - name: Bring in the station text
+        uses: actions/download-artifact@v8
+        with:
+          name: station-data
+          path: data
+
+      - name: Bring in the extractor's files
+        if: needs.collect.outputs.extracted == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: extracted
+          path: data/extracted
+
+      # Plain rules from here on. Every quote, date, time, number and phone number is checked
+      # against the saved text. What fails is left out and listed for review.
+      - name: Check the extractor's files
+        run: node pipeline/run.mjs validate
+
+      - name: Build the board
+        id: build
+        run: node pipeline/run.mjs build
+
+      - name: Build the calendar
+        run: npm run calendar
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Unit tests in other time zones
+        run: npm run test:tz
+
+      - name: Commit and push
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A site/board.json site/calendar.ics data
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Daily update: board, calendar and station data"
+            # If main moved while this ran, put this commit on top of it and try again.
+            pushed=false
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                pushed=true
+                break
+              fi
+              git pull --rebase origin main
+            done
+            if [ "$pushed" != "true" ]; then
+              echo "Could not push the update."
+              exit 1
+            fi
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # One issue, found by its exact title. It is created the first time something needs
+      # review, its text is replaced when the list changes, and it is closed when the list
+      # is empty. When the list is the same as yesterday nothing is touched, so nobody is
+      # notified twice about the same thing.
+      - name: Update the needs-review issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REVIEW: ${{ steps.build.outputs.review }}
+          TITLE: "Contest desk: needs review"
+        run: |
+          found="$(gh issue list --state all --limit 500 --json number,title,state \
+            --jq "map(select(.title == \"$TITLE\")) | sort_by(.number) | last | select(. != null) | \"\(.number) \(.state)\"")"
+          number="${found%% *}"
+          state="${found##* }"
+          new="$(tr -d '\r' < data/needs-review.md)"
+          if [ -n "$number" ]; then
+            old="$(gh issue view "$number" --json body --jq .body | tr -d '\r')"
+          else
+            old=""
+          fi
+          if [ "$REVIEW" != "0" ]; then
+            if [ -z "$number" ]; then
+              gh issue create --title "$TITLE" --body-file data/needs-review.md
+            elif [ "$old" != "$new" ]; then
+              gh issue edit "$number" --body-file data/needs-review.md
+              if [ "$state" = "CLOSED" ]; then gh issue reopen "$number"; fi
+            else
+              echo "The list is the same as before. Issue #$number left as it is."
+            fi
+          elif [ -n "$number" ] && [ "$state" = "OPEN" ]; then
+            gh issue edit "$number" --body-file data/needs-review.md
+            gh issue close "$number"
+          else
+            echo "Nothing needs review."
+          fi
+
+  # A push made with the workflow's own token does not start other workflows, so the
+  # deploy is called from here instead of waiting for pages.yml to notice the commit.
+  deploy:
+    name: Deploy
+    needs: publish
+    if: needs.publish.outputs.changed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+    with:
+      ref: ${{ needs.publish.outputs.sha }}

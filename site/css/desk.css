@@ -45,7 +45,7 @@
 
   /* materials, evening */
   --espresso: #1c1613;
-  --cocoa: #251e1a;
+  --cocoa: #2c231d;
   --charcoal: #2c2825;
   --ember: #120e0c;
   --parchment: #eadfcd;
@@ -92,9 +92,24 @@
   --s-7: 4rem;
   --s-8: 6rem;
   /* The margin follows the screen, not the text size, so large text keeps its room. */
-  --gutter: clamp(1rem, 6.2vw, 2rem);
-  /* A tap target grows with her text size and never drops under 48 px if she sets it small. */
-  --tap: max(3rem, 48px);
+  --gutter: clamp(16px, 6.2vw, 2rem);
+  /* A tap target grows with her text size, never drops under 48 px if she sets it small,
+     and stops growing at a fifth of the screen when she sets it very large. */
+  --tap: max(48px, min(3rem, 20vw));
+
+  /* Display type grows with her text size up to the first accessibility size, then holds:
+     a headline is capped at what it would be with a 28 px root on a 320 px screen. */
+  --rem-cap: 8.75vw;
+
+  /* Type. Six serif steps, each about a sixth larger than the one before, and one size of
+     small print. Every step carries its own ceiling (--rem-cap), so nothing sets its own. */
+  --f-1: min(1.15rem, 1.15 * var(--rem-cap));
+  --f-2: min(1.3rem, 1.3 * var(--rem-cap));
+  --f-3: min(1.5rem, 1.5 * var(--rem-cap));
+  --f-4: min(1.75rem, 1.75 * var(--rem-cap));
+  --f-5: min(1.9rem, 1.9 * var(--rem-cap));
+  --f-6: min(2.6rem, 2.6 * var(--rem-cap));
+  --f-small: 0.95rem;
 
   --serif: "Newsreader", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --sans: "Hanken Grotesk", "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
@@ -105,11 +120,13 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: var(--espresso);
-    --bg-lift: #2b231e;
+    --bg-lift: #342a23;
     --bg-band: var(--cocoa);
     --ink: var(--parchment);
     --ink-2: var(--dusk);
-    --rule: #43392f;
+    /* Evening hairlines are drawn a step stronger than morning ones: a dark line on a dark
+       page fades sooner on a dimmed phone. */
+    --rule: #54483b;
     --rule-strong: #8f7646;
     --accent: var(--brass-lit);
     --on-accent: #1c1613;
@@ -121,14 +138,14 @@
     --dial-bg: var(--charcoal);
     --dial-ink: var(--parchment);
     --dial-ink-2: var(--dusk);
-    --dial-rule: #4d453d;
+    --dial-rule: #62584e;
     --dial-accent: var(--brass-lit);
     --dial-on-accent: #1c1613;
 
     --foot-bg: var(--ember);
     --foot-ink: var(--parchment);
     --foot-ink-2: #a99c88;
-    --foot-rule: #3a3029;
+    --foot-rule: #4d4137;
     --foot-flower: #b08f55;
   }
 }
@@ -149,12 +166,26 @@
   }
 }
 
+/* On a Mac that system size is 13px, set for menus and not for reading. A screen with a mouse
+   keeps the browser's own size instead. Her iPhone has no mouse, so nothing changes there. */
+@media (hover: hover) and (pointer: fine) {
+  html {
+    font-size: 100%;
+  }
+}
+
 html {
+  /* The page colour sits here as well as on the body: a body that is measured (below) no
+     longer hands its background to the screen behind it. */
+  background: var(--bg);
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
 body {
+  /* The wide layout asks how many of her own text sizes fit across, not how many pixels,
+     so a large text size on a wide screen gets the single column back. */
+  container: desk / inline-size;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -218,6 +249,12 @@ li:focus {
   border: 0;
 }
 
+/* A date or a time that stays in one piece: it moves to the next line whole. Only when it
+   is wider than the column, at the very largest text sizes, does it break inside. */
+.nb {
+  display: inline-block;
+}
+
 .skip {
   position: absolute;
   left: var(--gutter);
@@ -243,7 +280,8 @@ section {
   overflow-x: clip;
 }
 
-/* A section label: small tracked capitals, then a hairline that runs off the page's right edge. */
+/* A section label: small tracked capitals, then a hairline that runs off the screen's right
+   edge, however far that is from the column. The section clips whatever overshoots. */
 .label {
   display: flex;
   align-items: center;
@@ -261,13 +299,13 @@ section {
   content: "";
   flex: 1;
   height: 1px;
-  margin-right: calc(-1 * var(--gutter));
+  margin-right: calc((100% - 100vw) / 2);
   background: var(--rule-strong);
 }
 
 .lede {
   font-family: var(--serif);
-  font-size: 1.6rem;
+  font-size: var(--f-3);
   line-height: 1.2;
   font-weight: 380;
   letter-spacing: -0.005em;
@@ -298,7 +336,7 @@ section {
   align-items: center;
   justify-content: center;
   min-height: var(--tap);
-  padding: 0.5rem 1.25rem;
+  padding: 0.5rem min(1.25rem, 5vw);
   border: 1px solid var(--accent);
   border-radius: 2px;
   background: var(--accent);
@@ -361,6 +399,8 @@ section {
   column-gap: var(--s-4);
   padding-top: calc(env(safe-area-inset-top) + var(--s-4));
   padding-bottom: var(--s-3);
+  /* The running head's rule: one hairline under the masthead, drawn out to both edges of the screen. */
+  border-image: linear-gradient(to top, var(--rule) 1px, transparent 1px) fill 0 / 0 / 0 100vw;
 }
 .wordmark {
   font-size: 0.72rem;
@@ -371,7 +411,7 @@ section {
 .dateline {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.02rem;
+  font-size: 1rem;
   color: var(--ink-2);
 }
 
@@ -382,7 +422,16 @@ section {
   margin-top: var(--s-3);
   padding-block: var(--s-3);
   border-block: 1px solid var(--rule-strong);
-  font-size: 0.98rem;
+  font-size: var(--f-small);
+}
+.notice + .notice {
+  margin-top: 0;
+  border-top: 0;
+}
+/* A link inside a notice is as tall to the thumb as a button. */
+.notice a {
+  padding-block: max(0.95rem, 16px);
+  font-weight: 600;
 }
 
 /* ---- 1. Today ------------------------------------------------------------ */
@@ -400,7 +449,7 @@ section {
 .flower {
   float: right;
   width: min(37vw, 12rem);
-  margin: 0 calc(-1 * var(--gutter) - min(5vw, 1.75rem)) var(--s-2) var(--s-3);
+  margin: 0 calc(-1 * var(--gutter) - min(5vw, 1.75rem)) var(--s-2) min(var(--s-3), 3.3vw);
   color: var(--flower);
   stroke: currentColor;
   stroke-width: 1.15;
@@ -414,37 +463,45 @@ section {
   padding-top: var(--s-5);
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.3rem;
+  /* Capped by the screen, so the longest greeting of the year stays on one line beside the flower. */
+  font-size: min(1.3rem, 6.1vw);
   line-height: 1.25;
   color: var(--ink-2);
 }
 
 .status {
-  margin-top: var(--s-2);
+  margin-top: var(--s-3);
   font-family: var(--serif);
-  font-size: clamp(2.5rem, 15.5vw, 4.6rem);
+  /* From the screen alone, so a large text size never breaks the phrase in two. */
+  font-size: min(15.5vw, 4.6rem);
   font-weight: 370;
   line-height: 0.97;
   letter-spacing: -0.02em;
 }
 /* An errand, not an announcement: a size down, so it sets in two lines beside the flower. */
 .today[data-state="needs-value"]:not(.is-live) .status {
-  font-size: clamp(2rem, 11.6vw, 3.5rem);
+  font-size: min(11.6vw, 3.5rem);
   line-height: 1;
 }
-/* "On hold" stays large. The date it lasts until is set as a second, quieter line. */
+/* "On hold" stays large. The date it lasts until is set as a second, quieter line,
+   and the date itself is never split. */
 .status-until {
   display: block;
   margin-top: 0.22em;
-  font-size: 0.46em;
+  font-size: 0.42em;
   font-style: italic;
   font-weight: 380;
   line-height: 1.12;
   letter-spacing: -0.005em;
 }
+/* The note is one even measure beside the flower. When large text leaves no room for that,
+   it drops below the flower and takes the full width. */
 .status-note {
-  margin-top: var(--s-4);
+  display: flow-root;
+  min-width: min(100%, 13em);
   max-width: 30rem;
+  margin-top: var(--s-4);
+  text-wrap: balance;
 }
 .status-action {
   margin-top: var(--s-4);
@@ -454,6 +511,9 @@ section {
   padding-block: var(--s-3);
   border-block: 1px solid var(--rule-strong);
 }
+.today .cash-hold {
+  clear: both;
+}
 
 .next {
   clear: both;
@@ -461,10 +521,11 @@ section {
 }
 .next-what {
   font-family: var(--serif);
-  font-size: 1.9rem;
+  font-size: var(--f-5);
   line-height: 1.1;
   font-weight: 380;
   letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 .next-when {
   margin-top: var(--s-2);
@@ -536,6 +597,13 @@ section {
 .label-live::after {
   background: var(--dial-rule);
 }
+/* In the evening the dial's label hairline is brass, so it reads on charcoal. */
+@media (prefers-color-scheme: dark) {
+  .dial .label::after,
+  .today.is-live .label::after {
+    background: #8f7646;
+  }
+}
 /* A filled square, the same mark the board uses for "open". It does not move. */
 .live-mark {
   flex: none;
@@ -544,16 +612,18 @@ section {
   background: currentColor;
 }
 .live-head {
-  font-size: clamp(2.4rem, 12.6vw, 3.6rem);
+  font-size: min(12.6vw, 3.6rem);
   line-height: 1;
+  text-wrap: balance;
 }
 .live-rest {
   margin-top: var(--s-4);
-  font-size: 1.2rem;
+  font-size: var(--f-1);
   line-height: 1.4;
 }
 .live-phones {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-5);
   margin-top: var(--s-6);
 }
@@ -586,7 +656,8 @@ section {
 .phone-number {
   margin-top: var(--s-2);
   font-family: var(--serif);
-  font-size: min(2.7rem, 11.2vw);
+  /* Set to the measure: a ten-digit number runs the width of the column. */
+  font-size: min(3.35rem, 13.3vw);
   font-weight: 370;
   line-height: 1;
   letter-spacing: 0.005em;
@@ -595,10 +666,11 @@ section {
   user-select: all;
 }
 /* The one loud thing: readable from arm's length, for punching into a desk phone.
-   Sized from the screen's width so "866-1005" always fits on its line. */
+   Sized from the screen's width so "866-1005" runs from one margin to the other, the same
+   width as the row of buttons under it. */
 .phone-big .phone-number {
   margin-top: var(--s-3);
-  font-size: min(17.5vw, 6.2rem);
+  font-size: min(18.8vw, 6.2rem);
   font-weight: 350;
   line-height: 0.94;
 }
@@ -614,10 +686,18 @@ section {
 }
 .phone-plain {
   margin-top: var(--s-3);
-  font-size: 0.95rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
   -webkit-user-select: text;
   user-select: text;
+}
+
+/* If the scripts never run, a section with nothing in it is left out, label and all,
+   so what remains is the station number and the rules. */
+#coming:has(#coming-body:empty),
+#board:has(#board-body:empty),
+#wins:has(#wins-body:empty) {
+  display: none;
 }
 
 /* ---- 2. Coming up -------------------------------------------------------- */
@@ -632,21 +712,24 @@ section {
 .agenda {
   margin-top: var(--s-5);
 }
+/* The date beside its items. When her text is so large that the items would be squeezed,
+   they fall under the date instead. */
 .agenda-day {
-  display: grid;
-  grid-template-columns: 4.6rem minmax(0, 1fr);
-  column-gap: var(--s-4);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3) var(--s-4);
   padding-block: var(--s-5);
   border-top: 1px solid var(--rule);
 }
 .agenda-date {
+  flex: 0 0 4.6rem;
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
 }
 .agenda-num {
   font-family: var(--serif);
-  font-size: 3.4rem;
+  font-size: min(3.4rem, 17vw);
   font-weight: 350;
   line-height: 0.85;
   letter-spacing: -0.02em;
@@ -660,19 +743,24 @@ section {
   color: var(--ink-2);
 }
 .agenda-items {
+  flex: 1 1 9rem;
+  min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
 }
 .agenda-today {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.15rem;
+  font-size: var(--f-1);
   line-height: 1.25;
   color: var(--detail);
+  text-wrap: balance;
 }
 .agenda-item,
 .possible {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.2rem;
   min-height: var(--tap);
   text-decoration: none;
@@ -685,7 +773,7 @@ section {
 .agenda-what {
   margin-top: 0.15rem;
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: var(--f-3);
   font-weight: 380;
   line-height: 1.2;
   text-decoration: underline;
@@ -710,7 +798,7 @@ section {
   align-items: center;
   gap: var(--s-2);
   margin-bottom: var(--s-1);
-  font-size: 0.72rem;
+  font-size: min(0.72rem, 6vw);
   font-weight: 650;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -730,7 +818,7 @@ section {
 }
 .dial-note {
   margin-top: var(--s-4);
-  font-size: 0.95rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
 }
 .callbacks {
@@ -740,9 +828,10 @@ section {
 }
 .callbacks-head {
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: var(--f-3);
   font-weight: 380;
   line-height: 1.15;
+  text-wrap: balance;
 }
 .callbacks-lead {
   margin-top: var(--s-2);
@@ -762,13 +851,16 @@ section {
 }
 .callback-label {
   flex: 0 0 100%;
-  font-size: 0.95rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
 }
-/* Sized from the screen so the longest number and its two actions share one line. */
+/* Sized from the screen so the longest number and its two actions share one line. When her
+   text is large the actions drop under it, and the number grows to stay above its label. */
 .callback-number {
   font-family: var(--serif);
-  font-size: min(1.6rem, 6.4vw);
+  font-size: max(min(1.6rem, 6.4vw), min(1.05rem, 11vw));
+  /* As wide as the longest of them, so every row drops its actions at the same text size. */
+  min-width: 7.3em;
   line-height: 1.2;
   white-space: nowrap;
   font-variant-numeric: lining-nums tabular-nums;
@@ -777,10 +869,15 @@ section {
 }
 .callback-actions {
   display: flex;
-  gap: var(--s-3);
+  flex-wrap: wrap;
+  gap: 0 var(--s-3);
 }
 .callback-actions .link {
   justify-content: center;
+}
+/* The first one starts at its left edge, so the pair lines up under the number when it wraps. */
+.callback-actions .link:first-child {
+  justify-content: flex-start;
 }
 .callback-actions .link:last-child {
   justify-content: flex-end;
@@ -799,14 +896,14 @@ section {
   scroll-margin-top: var(--s-4);
 }
 .entry-station {
-  font-size: 0.95rem;
+  font-size: var(--f-small);
   line-height: 1.35;
   color: var(--ink-2);
 }
 .entry-title {
   margin-top: var(--s-1);
   font-family: var(--serif);
-  font-size: 1.95rem;
+  font-size: var(--f-5);
   font-weight: 370;
   line-height: 1.06;
   letter-spacing: -0.015em;
@@ -816,21 +913,22 @@ section {
   margin-top: var(--s-1);
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.15rem;
+  font-size: var(--f-1);
   color: var(--ink-2);
 }
+/* The mark hangs at the start of the first line, and the words wrap beside it. */
 .entry-status {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
   margin-top: var(--s-3);
+  padding-left: 1.2rem;
+  text-indent: -1.2rem;
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
   text-wrap: balance;
 }
 .entry-mark {
-  flex: none;
+  display: inline-block;
+  margin-right: 0.6rem;
   width: 0.6rem;
   height: 0.6rem;
   border: 1px solid currentColor;
@@ -854,8 +952,9 @@ section {
 .entry-prize {
   margin-top: var(--s-2);
   font-family: var(--serif);
-  font-size: 1.3rem;
+  font-size: var(--f-2);
   line-height: 1.3;
+  text-wrap: balance;
 }
 .entry-prize-none {
   font-style: italic;
@@ -867,11 +966,11 @@ section {
 .entry-names,
 .entry-fine {
   margin-top: var(--s-4);
-  font-size: 0.97rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
 }
 .names {
-  font-size: 0.97rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
 }
 .names li {
@@ -893,11 +992,11 @@ section {
 }
 #board-body > .entry:first-of-type .entry-title {
   margin-top: var(--s-2);
-  font-size: 2.6rem;
+  font-size: var(--f-6);
   line-height: 1;
 }
 #board-body > .entry:first-of-type .entry-prize {
-  font-size: 1.45rem;
+  font-size: var(--f-3);
 }
 
 .group-head {
@@ -905,23 +1004,23 @@ section {
   padding-bottom: var(--s-4);
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.6rem;
+  font-size: var(--f-3);
   font-weight: 380;
   line-height: 1.2;
 }
 .group-head ~ .entry .entry-title {
-  font-size: 1.55rem;
+  font-size: var(--f-3);
   line-height: 1.12;
   letter-spacing: -0.01em;
 }
 .group-head ~ .entry .entry-prize {
-  font-size: 1.15rem;
+  font-size: var(--f-1);
 }
 
 .check {
   display: flex;
   align-items: center;
-  gap: var(--s-3);
+  gap: min(var(--s-3), 4vw);
   min-height: var(--tap);
   margin-top: var(--s-3);
   font-weight: 600;
@@ -934,13 +1033,16 @@ section {
   flex: none;
   display: grid;
   place-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: min(1.6rem, 12vw);
+  height: min(1.6rem, 12vw);
   margin: 0;
   border: 1px solid var(--field-line);
   border-radius: 2px;
   background: var(--bg-lift);
   cursor: pointer;
+}
+.check > span {
+  min-width: 0;
 }
 .check input::after {
   content: "";
@@ -995,14 +1097,16 @@ section {
   mask-image: var(--minus);
 }
 .fold-title {
+  min-width: 0;
   font-weight: 600;
 }
 .cheat .fold-title,
 .setup .fold-title {
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: var(--f-3);
   font-weight: 380;
   line-height: 1.2;
+  text-wrap: balance;
 }
 .fold-body {
   padding-bottom: var(--s-5);
@@ -1041,12 +1145,13 @@ section {
 .steps {
   counter-reset: step;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
   margin-block: var(--s-3);
 }
 .steps > li {
   position: relative;
-  padding-left: 2.4rem;
+  padding-left: min(2.4rem, 2.4 * var(--rem-cap));
   counter-increment: step;
 }
 .steps > li::before {
@@ -1055,7 +1160,7 @@ section {
   left: 0;
   top: -0.2rem;
   font-family: var(--serif);
-  font-size: 1.6rem;
+  font-size: var(--f-3);
   line-height: 1.3;
   color: var(--detail);
   font-variant-numeric: lining-nums;
@@ -1069,13 +1174,13 @@ section {
 }
 @media (prefers-color-scheme: dark) {
   .wins {
-    --rule: #4a3f35;
+    --rule: #615446;
   }
 }
 .before p {
   font-family: var(--serif);
   font-style: italic;
-  font-size: 1.75rem;
+  font-size: var(--f-4);
   font-weight: 380;
   line-height: 1.2;
   letter-spacing: -0.005em;
@@ -1083,7 +1188,7 @@ section {
 }
 .before footer {
   margin-top: var(--s-3);
-  font-size: 0.92rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
 }
 .year {
@@ -1093,7 +1198,8 @@ section {
 }
 .year-total {
   font-family: var(--serif);
-  font-size: 4.4rem;
+  /* Capped by the screen, so a five-figure year still fits on its line. */
+  font-size: min(4.4rem, 23vw);
   font-weight: 340;
   line-height: 0.95;
   letter-spacing: -0.025em;
@@ -1101,10 +1207,11 @@ section {
 }
 .year-label {
   margin-top: var(--s-3);
+  text-wrap: balance;
 }
 .year-rule {
   margin-top: var(--s-2);
-  font-size: 0.95rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
 }
 .wins-add {
@@ -1153,7 +1260,7 @@ section {
 }
 .win-prize {
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: var(--f-3);
   font-weight: 380;
   line-height: 1.15;
 }
@@ -1178,32 +1285,35 @@ section {
 }
 .win-wait {
   margin-top: var(--s-2);
-  font-size: 0.95rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
+  text-wrap: balance;
 }
 .win-value {
   grid-column: 2;
   grid-row: 1;
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: var(--f-3);
   line-height: 1.15;
   text-align: right;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .win-value-none {
   font-style: italic;
-  font-size: 1.1rem;
+  font-size: var(--f-1);
   color: var(--ink-2);
 }
 .win-actions {
   grid-column: 1 / -1;
   display: flex;
-  gap: var(--s-5);
+  flex-wrap: wrap;
+  gap: 0 var(--s-5);
   margin-top: var(--s-1);
 }
 
 .winform {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
   margin-top: var(--s-6);
   padding-top: var(--s-5);
@@ -1216,19 +1326,20 @@ section {
 }
 .winform-head {
   font-family: var(--serif);
-  font-size: 1.6rem;
+  font-size: var(--f-3);
   font-weight: 380;
   line-height: 1.2;
 }
 .field {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-2);
 }
 .field-label {
   font-weight: 600;
 }
 .field-hint {
-  font-size: 0.92rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
   text-wrap: pretty;
 }
@@ -1243,6 +1354,8 @@ section {
   background-color: var(--bg-lift);
   color: var(--ink);
   font: inherit;
+  /* Never under 16px, or Safari zooms the page when a field takes focus. */
+  font-size: max(1em, 16px);
   text-align: left;
   -webkit-appearance: none;
   appearance: none;
@@ -1283,7 +1396,7 @@ section {
 }
 .backup-head {
   font-family: var(--serif);
-  font-size: 1.5rem;
+  font-size: var(--f-3);
   font-weight: 380;
   line-height: 1.2;
 }
@@ -1307,7 +1420,7 @@ section {
   margin-top: var(--s-5);
   margin-bottom: var(--s-1);
   font-family: var(--serif);
-  font-size: 1.3rem;
+  font-size: var(--f-2);
   font-weight: 400;
   line-height: 1.25;
 }
@@ -1319,9 +1432,10 @@ section {
   margin-top: var(--s-2);
   border-collapse: collapse;
 }
+/* The table's type is capped by the screen, so both columns hold at any text size. */
 .tiers th {
   padding: var(--s-2) 0;
-  font-size: 0.92rem;
+  font-size: min(0.95rem, 5.5vw);
   font-weight: 600;
   text-align: left;
   color: var(--ink-2);
@@ -1330,7 +1444,7 @@ section {
   padding: var(--s-3) 0;
   border-top: 1px solid var(--rule);
   font-family: var(--serif);
-  font-size: 1.3rem;
+  font-size: min(1.3rem, 7vw);
   font-variant-numeric: lining-nums tabular-nums;
 }
 .tiers th:last-child,
@@ -1339,11 +1453,41 @@ section {
 }
 .sources {
   margin-top: var(--s-5);
-  font-size: 0.95rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
 }
 .source-links {
-  font-size: 0.97rem;
+  font-size: var(--f-small);
+}
+
+/* ---- alerts: the feed's address, and the words after a calendar file ------ */
+
+/* The address is one long word. It may break anywhere, and a press selects all of it. */
+.feed-address {
+  font-size: var(--f-small);
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+  -webkit-user-select: all;
+  user-select: all;
+}
+/* The desk's own address is there to be read off the phone and typed, so it is set in full
+   ink and never broken: a line that ends at a hyphen leaves her wondering what to type.
+   Its size is capped by the screen, so its 38 characters stay on one line at any text size. */
+#computer .feed-address {
+  font-size: min(1.15rem, 4.7vw);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  font-variant-ligatures: none;
+  color: var(--ink);
+}
+.hold-note {
+  margin-top: var(--s-2);
+  max-width: 30rem;
+  font-size: var(--f-small);
+  color: var(--ink-2);
+}
+.hold-note:empty {
+  display: none;
 }
 
 /* ---- footer -------------------------------------------------------------- */
@@ -1364,22 +1508,14 @@ section {
   stroke: currentColor;
   stroke-width: 1.15;
 }
-.dedication {
-  margin-top: var(--s-4);
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 2.1rem;
-  font-weight: 370;
-  line-height: 1.12;
-  letter-spacing: -0.01em;
-}
 .foot-note {
   max-width: 30rem;
   margin-top: var(--s-5);
   padding-top: var(--s-5);
   border-top: 1px solid var(--foot-rule);
-  font-size: 0.9rem;
+  font-size: var(--f-small);
   color: var(--ink-2);
+  text-wrap: balance;
 }
 .foot-note + .foot-note {
   margin-top: var(--s-3);
@@ -1404,11 +1540,286 @@ section {
   }
 }
 
-/* ---- wider screens: the same page, with a little more air ---------------- */
+/* ---- a mouse ------------------------------------------------------------- */
 
+/* On a computer the pointer gets a quiet answer, and nothing moves. A link's underline
+   doubles. A filled button softens toward its own lettering, an outlined one takes a wash.
+   A fold's title takes the brass hairline. A phone never sees any of it. */
+@media (hover: hover) {
+  a:hover,
+  .link:hover,
+  .agenda-item:hover .agenda-what,
+  .fold-entry > summary:hover .fold-title {
+    text-decoration-thickness: 2px;
+  }
+  .btn:hover {
+    border-color: color-mix(in srgb, var(--accent) 84%, var(--on-accent));
+    background: color-mix(in srgb, var(--accent) 84%, var(--on-accent));
+  }
+  .btn-quiet:hover {
+    border-color: currentColor;
+    background: color-mix(in srgb, currentColor 10%, transparent);
+  }
+  .cheat .fold > summary:hover .fold-title,
+  .setup .fold > summary:hover .fold-title {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--rule-strong);
+    text-underline-offset: 0.25em;
+  }
+  .check:hover input,
+  .field input:hover,
+  .field select:hover {
+    border-color: var(--ink);
+  }
+}
+
+/* ---- wider screens ------------------------------------------------------- */
+
+/* A tablet upright: the same single column, with a little more air around the flower. */
 @media (min-width: 48em) {
   .flower {
     width: 13rem;
     margin-right: -3rem;
+  }
+}
+
+/* A laptop or a tablet on its side: a spread, not a phone column. Each section sets two
+   columns on one shared split, 5 to 7. The short thing sits on the left (the sentence, the
+   number, the count) and the long thing runs on the right (the list). The bands still fill
+   the screen and the label hairlines still run off its right edge. Nothing here changes what
+   the page says or the order it is read in. It is measured in her text size (58 of them
+   across), so no iPhone gets it, even on its side, and large text on a tablet does not either. */
+@container desk (min-width: 58rem) {
+  body > * {
+    --gutter: clamp(2.5rem, 5vw, 4.5rem);
+    --gap: clamp(3rem, 6vw, 6rem);
+    --cols: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .wrap {
+    max-width: 78rem;
+  }
+  .masthead {
+    padding-top: calc(env(safe-area-inset-top) + var(--s-5));
+    padding-bottom: var(--s-4);
+  }
+  .lede {
+    font-size: 2.1rem;
+    line-height: 1.15;
+  }
+
+  /* Today: the headline on the left, the flower on the right, then the countdown as the
+     picture beside the next thing to listen for. */
+  .today {
+    padding-top: var(--s-6);
+    padding-bottom: var(--s-8);
+  }
+  .flower {
+    width: 17rem;
+    margin: 0 0 var(--s-5) var(--gap);
+  }
+  .greeting {
+    padding-top: var(--s-6);
+    font-size: 1.7rem;
+  }
+  .status {
+    font-size: 7rem;
+    line-height: 0.95;
+  }
+  .today[data-state="needs-value"]:not(.is-live) .status {
+    font-size: 5.6rem;
+  }
+  .status-note {
+    max-width: 28rem;
+    margin-top: var(--s-5);
+    font-size: 1.2rem;
+  }
+  .next {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: var(--gap);
+    padding-top: var(--s-7);
+  }
+  .next > * {
+    grid-column: 1;
+  }
+  .next > .label {
+    grid-column: 1 / -1;
+  }
+  .next-what {
+    font-size: 2.4rem;
+  }
+  .next > .countdown {
+    grid-column: 2;
+    grid-row: 2 / span 4;
+    align-self: start;
+    margin-top: 0;
+    column-gap: min(var(--s-6), 3.4vw);
+  }
+  .count-n {
+    font-size: min(6.5rem, 7.4vw);
+  }
+  .count-u {
+    font-size: min(1.7rem, 2vw);
+  }
+
+  /* Live: the stations' numbers side by side, a hairline between them. */
+  .live-head {
+    max-width: 12em;
+    font-size: 5rem;
+  }
+  .live-rest {
+    font-size: 1.4rem;
+  }
+  .live-phones {
+    --between: min(var(--s-6), 2.4vw);
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    column-gap: calc(2 * var(--between));
+  }
+  .live-phones .phone + .phone {
+    position: relative;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .live-phones .phone + .phone::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(-1 * var(--between));
+    width: 1px;
+    background: var(--rule);
+  }
+  .live-phones .phone:not(.phone-big) .phone-number {
+    font-size: min(2.7rem, 3.3vw);
+  }
+  /* The columns share their rows, so a label that runs to two lines keeps the numbers level. */
+  .live-phones .phone {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+    row-gap: 0;
+  }
+  .live-phones .phone-label {
+    align-self: end;
+  }
+
+  /* Coming up and the board: the sentence stays in view on the left while the list runs on the right. */
+  #coming-body,
+  #board-body {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: var(--gap);
+    align-items: start;
+  }
+  #coming-body > *,
+  #board-body > * {
+    grid-column: 2;
+  }
+  #coming-body > .lede,
+  #board-body > .lede {
+    grid-column: 1;
+    grid-row: 1 / span 60;
+    position: sticky;
+    top: var(--s-6);
+    margin: 0;
+  }
+  #coming-body > .lede + * {
+    margin-top: 0;
+  }
+  #coming-body > .agenda:nth-child(2) > .agenda-day:first-child,
+  #board-body > .entry:first-of-type {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  /* Dial: the number on the left, the callback lines on the right, one hairline between. */
+  #dial-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+  }
+  #dial-body > * {
+    grid-column: 1;
+    padding-right: var(--gap);
+  }
+  #dial-body > .callbacks {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0;
+    padding: 0 0 0 var(--gap);
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+  }
+  #dial-body > .checked {
+    align-self: end;
+  }
+  .phone-big .phone-number {
+    font-size: min(7rem, 8.6vw);
+  }
+
+  /* Wins: the count and its buttons on the left, the list on the right, with the backup
+     straight under the list however short the list is. The left side is floated so the
+     right side stays one run. */
+  #wins-body {
+    display: flow-root;
+  }
+  #wins-body > .before,
+  #wins-body > .year,
+  #wins-body > .wins-add,
+  #wins-body > .winform,
+  #wins-body > .wins-note {
+    float: left;
+    clear: left;
+    width: calc((100% - var(--gap)) * 5 / 12);
+  }
+  #wins-body > .winlist,
+  #wins-body > .wins-empty,
+  #wins-body > .backup {
+    margin-left: calc((100% - var(--gap)) * 5 / 12 + var(--gap));
+  }
+  #wins-body > .winlist,
+  #wins-body > .wins-empty {
+    margin-top: 0;
+  }
+  #wins-body > .wins-empty,
+  .winlist > .win:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .before p {
+    font-size: 2.1rem;
+  }
+  .year-total {
+    font-size: 5.5rem;
+  }
+
+  /* Cheat sheet and setup: the title on the left, what it opens on the right, on the same split. */
+  .cheat .fold-title,
+  .setup .fold-title {
+    font-size: 1.8rem;
+  }
+  .cheat .fold-body,
+  .setup .fold-body {
+    padding-left: calc((100% - var(--gap)) * 5 / 12 + var(--gap));
+  }
+
+  /* Footer: on the page's own split. The bloom on the left, the small print on the right
+     under one rule. */
+  .foot .wrap {
+    display: grid;
+    grid-template-columns: var(--cols);
+    column-gap: var(--gap);
+    align-items: start;
+  }
+  .foot-flower {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 7rem;
+  }
+  .foot-note {
+    grid-column: 2;
+    max-width: 34rem;
+    margin-top: 0;
   }
 }

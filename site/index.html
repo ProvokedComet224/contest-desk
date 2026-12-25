@@ -61,7 +61,10 @@
     <section id="dial" class="dial band" aria-labelledby="dial-head" tabindex="-1">
       <div class="wrap">
         <h2 id="dial-head" class="label">Dial card</h2>
-        <div id="dial-body"></div>
+        <!-- Written here as well, so the number is on the page even if the scripts never run. -->
+        <div id="dial-body">
+          <p class="phone-plain">Now 100.5 call and text line: <a class="link" href="tel:+19168661005">(916) 866-1005</a></p>
+        </div>
       </div>
     </section>
 
@@ -110,7 +113,7 @@
             <p>There is no limit on how many times you call or text, but you can qualify only once per contest.</p>
 
             <h3 class="rule-head">Claiming a prize</h3>
-            <p>Claim it within about 30 days and bring a government photo ID. Pickup is at the studio, 280 Commerce Circle, Sacramento, CA 95815, Monday to Friday, 10 AM to 3 PM, except holidays.</p>
+            <p>Claim it within about 30 days and bring a government photo ID. Pickup is at the station's studio, weekdays 10 AM to 3 PM, except holidays.</p>
 
             <h3 class="rule-head">The $600 line</h3>
             <p>The station may issue an IRS Form 1099 when your prizes in a calendar year total $600 or more.</p>
@@ -136,14 +139,53 @@
         <details class="fold">
           <summary><span class="fold-title">Put the desk on your Home Screen</span></summary>
           <div class="fold-body">
-            <p>Do this first, before you add any wins. The Home Screen copy keeps its own list.</p>
+            <p>Do this first, before you add any wins. The Home Screen copy keeps its own list, and keeps it safe. Safari on its own can clear a saved list after a week without a visit.</p>
             <ol class="steps">
               <li>Open this page in Safari on your iPhone.</li>
               <li>Tap the Share button, the square with an arrow pointing up. If you don't see it, tap the three dots first.</li>
               <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+              <li>Leave <strong>Open as Web App</strong> switched on. With it off, the icon is only a Safari bookmark, and the list is not kept safe.</li>
               <li>Tap <strong>Add</strong>.</li>
             </ol>
             <p>From then on, open the desk from its icon. It works without a signal, using the last board it saved.</p>
+          </div>
+        </details>
+
+        <details class="fold" id="computer">
+          <summary><span class="fold-title">Open the desk on a computer</span></summary>
+          <div class="fold-body">
+            <p>The desk opens in any browser on a Windows PC or a Mac. The computer shows the schedule, the board and the numbers. Your wins stay on your phone.</p>
+            <ol class="steps">
+              <li>On your phone, tap <strong>Send it to my computer</strong>, just below these steps.</li>
+              <li>Choose <strong>Mail</strong> and send it to yourself. If a Mac is nearby, AirDrop works too.</li>
+              <li>On the computer, open that email and click the link.</li>
+              <li>Keep it handy. Press <strong>Ctrl+D</strong> on Windows, or <strong>Command+D</strong> on a Mac, to bookmark it.</li>
+            </ol>
+            <p><a class="btn" id="computer-send" data-send>Send it to my computer</a></p>
+            <p class="hold-note" id="computer-note" role="status"></p>
+            <p id="computer-mail-line" hidden><a class="link" id="computer-mail">Email it to myself instead</a></p>
+            <p>Or type this in the bar at the very top of the browser, all small letters, with no www:</p>
+            <p class="feed-address" id="computer-address"></p>
+            <p><button type="button" class="link" id="computer-copy" data-copy="" data-copy-what="address">Copy the address</button></p>
+            <p>The computer keeps its own list of wins, and the two lists do not stay in step, so the phone is the real one. To see your wins on the computer, tap <strong>Export</strong> on your phone and mail yourself the file, then choose <strong>Import</strong> on the computer and pick it.</p>
+          </div>
+        </details>
+
+        <details class="fold" id="alerts">
+          <summary><span class="fold-title">Get an alert before each contest</span></summary>
+          <div class="fold-body">
+            <p>Your iPhone's own Calendar can remind you five minutes before each confirmed window opens, and the morning before entries close. It follows a small calendar that the desk keeps up to date. Only the stations' schedule is in it. Nothing about you or your wins is.</p>
+            <ol class="steps">
+              <li>Do this on your iPhone itself. Tap <strong>Get alerts</strong>, just below these steps.</li>
+              <li>Your iPhone offers a calendar called Contest Desk. Tap <strong>Subscribe</strong>. If it shows you the calendar's settings before it finishes, find <strong>Remove Alarms</strong> and make sure it is off.</li>
+              <li>Then check that the alerts will reach you. Open Calendar, tap <strong>Calendars</strong> at the bottom, then the small i in a circle beside Contest Desk. <strong>Event Alerts</strong> should be on. <strong>Remove Alarms</strong>, if it is listed there, should be off.</li>
+            </ol>
+            <p>Remove Alarms is the one to watch. When it is on, the iPhone throws away every alert in the calendar. On some iPhones that switch lives in the Settings app instead: go to Calendar (it may be under Apps), then Calendar Accounts, then Subscribed Calendars.</p>
+            <p><a class="btn" id="alerts-link">Get alerts</a></p>
+            <p>If Get alerts does nothing, copy the address below. Then in Calendar, tap <strong>Calendars</strong>, <strong>Add Calendar</strong>, <strong>Add Subscription Calendar</strong>, and paste it.</p>
+            <p class="feed-address" id="alerts-address"></p>
+            <p><button type="button" class="link" id="alerts-copy" data-copy="" data-copy-what="address">Copy the address</button></p>
+            <p>The calendar changes when the board does, so there is nothing to keep up. To stop the alerts, tap the same small i beside Contest Desk, then <strong>Unsubscribe</strong>.</p>
           </div>
         </details>
 
@@ -156,6 +198,7 @@
               <li>Choose <strong>Save to Files</strong>, and pick iCloud Drive so the file outlives the phone.</li>
               <li>On a new phone, open the desk, tap <strong>Import</strong> and pick that file.</li>
             </ol>
+            <p>Import only ever adds to your list. It never removes a win, and a win that is already there is not added twice.</p>
             <p><strong>Copy my list</strong> puts the same list on your clipboard as plain words, ready to paste into Notes.</p>
           </div>
         </details>
@@ -166,7 +209,6 @@
   <footer class="foot band">
     <div class="wrap">
       <svg class="foot-flower" viewBox="0 0 244 228" aria-hidden="true" focusable="false"><use href="icons/moonflower.svg#bloom"></use></svg>
-      <p class="dedication">For Mom, from Tanner.<br>Christmas 2026.</p>
       <p class="foot-note">A personal tool. It is not run by, endorsed by or affiliated with Now 100.5, New Country 105.1, Mix 96 or their owner. Contests change often, so the station's own page and official rules always have the last word.</p>
       <p class="foot-note" id="foot-checked"></p>
     </div>

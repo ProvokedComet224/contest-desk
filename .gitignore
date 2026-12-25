@@ -9,7 +9,13 @@ contest-desk-brief.md
 # The old seed file in the root. The real board is site/board.json.
 /board.json
 
+# The stations' own pages and rules, as the daily update last read them. Working files
+# only: the stations' text is never published here.
+data/raw/
+data/extracted/
+
 # Generated locally
+print/
 shots/
 test-results/
 playwright-report/

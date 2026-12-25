@@ -8,6 +8,11 @@
 //   { id, prize, station: "now" | "knci" | "mix" | "other", date: "YYYY-MM-DD" | null,
 //     year: 2019 | null, value: number | null, confirm: boolean }
 // A win has either a full date or only a year. A win with no value never starts a clock.
+//
+// Nothing here may answer "clear" on a guess. A win the desk cannot place in time (no date
+// and no year, or only a year that has not ended yet) is reported as `undated` and holds
+// the answer at "needs-value" until she gives it a date. The form never makes such a win;
+// an edited backup file can.
 
 import { addDays, addMonths, daysBetween } from "./time.js";
 
@@ -28,26 +33,38 @@ export const TAX_FORM_THRESHOLD = 600;
 
 export const hasValue = (win) => typeof win.value === "number" && Number.isFinite(win.value) && win.value >= 0;
 const counts = (win) => GROUP_STATIONS.includes(win.station);
+// Money is added up in whole cents, so $182.42 + $296.28 + $121.30 is $600 and not $599.9999.
+const cents = (value) => Math.round(value * 100);
 
-/** The wait a prize of this value starts. A value that falls between two listed ranges, such as $100.50, takes the longer wait. */
+/**
+ * The wait a prize of this value starts. The rule lists whole-dollar ranges, so a value that
+ * falls between two of them ($100.50, $499.99, $999.50) takes the longer wait.
+ */
 export function tierFor(value) {
   if (value <= 100) return TIERS[0];
-  if (value < 500) return TIERS[1];
-  if (value < 1000) return TIERS[2];
+  if (value <= 499) return TIERS[1];
+  if (value <= 999) return TIERS[2];
   return TIERS[3];
 }
 
 /**
- * The day a win happened, for counting. A win remembered only by its year is counted
- * from the last day it could have been: December 31 of that year, or today if that is still ahead.
+ * The day a win happened, for counting, or null when the desk cannot place it.
+ * A win remembered only by its year is counted from the last day it could have been,
+ * December 31 of that year. If that year has not ended, the last day it could have been is
+ * today, and that moves every day, so no clock can be counted from it: it needs a date.
  */
 export function winDay(win, today) {
   if (win.date) return win.date;
   if (win.year) {
     const end = `${win.year}-12-31`;
-    return end > today ? today : end;
+    return end > today ? null : end;
   }
   return null;
+}
+
+/** True for a win that needs a date before any rule can count from it. */
+export function isUndated(win, today) {
+  return winDay(win, today) === null;
 }
 
 /** The first day she can win again after this win, or null when the value is unknown. */
@@ -61,17 +78,26 @@ export function clearDate(win, today) {
 
 /**
  * Can she win right now?
- *   { state: "clear" }
- *   { state: "hold", until, daysLeft, win, tier, unknown: [wins] }
- *   { state: "needs-value", unknown: [wins] }
+ *   { state: "clear", unknown: [], undated: [] }
+ *   { state: "hold", until, daysLeft, win, tier, unknown: [wins], undated: [wins] }
+ *   { state: "needs-value", unknown: [wins], undated: [wins] }
+ * `unknown` lists every win that keeps the answer open: one with no value, or one with no
+ * usable date. `undated` lists the ones among them that need a date, so the page can ask
+ * for the right thing.
  */
 export function eligibility(wins, today) {
   let hold = null;
   const unknown = [];
+  const undated = [];
   for (const win of wins) {
     if (!counts(win)) continue;
     const day = winDay(win, today);
-    if (!day) continue;
+    if (!day) {
+      // It could have been yesterday. Never call that clear.
+      unknown.push(win);
+      undated.push(win);
+      continue;
+    }
     if (!hasValue(win)) {
       // Without a value this win could carry any wait up to the longest one.
       if (addMonths(day, LONGEST_WAIT_MONTHS) > today) unknown.push(win);
@@ -83,61 +109,71 @@ export function eligibility(wins, today) {
     }
   }
   if (hold) {
-    return { state: "hold", ...hold, daysLeft: daysBetween(today, hold.until), unknown };
+    return { state: "hold", ...hold, daysLeft: daysBetween(today, hold.until), unknown, undated };
   }
-  if (unknown.length) return { state: "needs-value", unknown };
-  return { state: "clear", unknown };
+  if (unknown.length) return { state: "needs-value", unknown, undated };
+  return { state: "clear", unknown, undated };
 }
 
 /**
  * The cash contest rule: $600 or more from the three stations in the 60 days before
  * a prize award means she cannot take the $1,000.
- *   { state: "clear", total }
- *   { state: "hold", until, total }
- *   { state: "needs-value", total, unknown: [wins] }
+ *   { state: "clear", total, unknown: [], undated: [] }
+ *   { state: "hold", until, total, unknown: [wins], undated: [wins] }
+ *   { state: "needs-value", total, unknown: [wins], undated: [wins] }
  * A win exactly 60 days old still counts, so the hold lifts on day 61.
+ * `unknown` and `undated` mean what they mean in eligibility().
  */
 export function cashRule(wins, today) {
   const recent = [];
   const unknown = [];
+  const undated = [];
   for (const win of wins) {
     if (!counts(win)) continue;
     const day = winDay(win, today);
-    if (!day || day > today) continue;
+    if (!day) {
+      // It could have been inside the 60 days. Never call that clear.
+      unknown.push(win);
+      undated.push(win);
+      continue;
+    }
+    if (day > today) continue;
     if (daysBetween(day, today) > CASH_WINDOW_DAYS) continue;
-    if (hasValue(win)) recent.push({ day, value: win.value });
+    if (hasValue(win)) recent.push({ day, cents: cents(win.value) });
     else unknown.push(win);
   }
-  const total = recent.reduce((sum, w) => sum + w.value, 0);
-  if (total >= CASH_LIMIT) {
+  const limit = cents(CASH_LIMIT);
+  const totalCents = recent.reduce((sum, w) => sum + w.cents, 0);
+  const total = totalCents / 100;
+  if (totalCents >= limit) {
     // Walk forward: drop the oldest wins until what remains is under the limit.
     recent.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
-    let remaining = total;
+    let remaining = totalCents;
     let until = today;
     for (const w of recent) {
-      remaining -= w.value;
+      remaining -= w.cents;
       until = addDays(w.day, CASH_WINDOW_DAYS + 1);
-      if (remaining < CASH_LIMIT) break;
+      if (remaining < limit) break;
     }
-    return { state: "hold", until, total, unknown };
+    return { state: "hold", until, total, unknown, undated };
   }
-  if (unknown.length) return { state: "needs-value", total, unknown };
-  return { state: "clear", total, unknown };
+  if (unknown.length) return { state: "needs-value", total, unknown, undated };
+  return { state: "clear", total, unknown, undated };
 }
 
 /** Prize total for one calendar year, across every station she logs. */
 export function yearTotal(wins, year) {
-  let total = 0;
+  let totalCents = 0;
   let count = 0;
   let unvalued = 0;
   for (const win of wins) {
     const winYear = win.date ? Number(win.date.slice(0, 4)) : win.year;
     if (winYear !== year) continue;
     count += 1;
-    if (hasValue(win)) total += win.value;
+    if (hasValue(win)) totalCents += cents(win.value);
     else unvalued += 1;
   }
-  return { total, count, unvalued };
+  return { total: totalCents / 100, count, unvalued };
 }
 
 /** Newest first. Year-only wins sort after dated wins of the same year. */

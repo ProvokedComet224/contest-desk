@@ -3,10 +3,13 @@
 //
 // Version history
 //   0  (never shipped) a bare array of wins
-//   1  { v: 1, wins: [], checks: {}, gifts: [], board: null, boardSavedAt: null }
+//   1  { v: 1, wins: [], checks: {}, starters: [], board: null, boardSavedAt: null }
 //
 // To change the shape: bump VERSION, add a step to MIGRATIONS that turns the previous
 // shape into the new one, and never drop a field a win already has.
+//
+// A list written by a newer desk than this one is shown but never cleaned and never
+// written back (see createStore), because this desk cannot know what the new fields mean.
 
 import { isYmd } from "./time.js";
 
@@ -16,7 +19,7 @@ export const VERSION = 1;
 export const STATIONS = ["now", "knci", "mix", "other"];
 
 export function emptyState() {
-  return { v: VERSION, wins: [], checks: {}, gifts: [], board: null, boardSavedAt: null };
+  return { v: VERSION, wins: [], checks: {}, starters: [], board: null, boardSavedAt: null };
 }
 
 let counter = 0;
@@ -72,20 +75,53 @@ export function migrate(stored) {
     ...data,
     wins: (Array.isArray(data.wins) ? data.wins : []).map(cleanWin).filter(Boolean),
     checks: data.checks && typeof data.checks === "object" ? data.checks : {},
-    gifts: Array.isArray(data.gifts) ? data.gifts : [],
+    starters: Array.isArray(data.starters) ? data.starters : [],
   };
 }
 
-/** A store over any Storage-like object. Falls back to memory when storage throws or is missing. */
+/** Was this stored value written by a desk newer than this one? */
+export function isNewer(stored) {
+  return Boolean(stored) && typeof stored === "object" && !Array.isArray(stored) && Number.isInteger(stored.v) && stored.v > VERSION;
+}
+
+/**
+ * A store over any Storage-like object. Falls back to memory when storage throws or is missing.
+ *
+ *   state        what the page reads and changes. Always the same object, so it can be held.
+ *   persistent   false when nothing this tab changes will be kept
+ *   newer        true when the stored list was written by a newer desk than this one. It is
+ *                shown, but never cleaned and never written, so an old copy of the page
+ *                cannot damage what the new one saved. `persistent` is false then too.
+ *   save()       write the state. Returns false when it was not kept.
+ *   sync()       take in what another tab saved. Returns true when the state changed.
+ */
 export function createStore(storage) {
   let persistent = true;
+  let newer = false;
   let state;
+  // The exact text this tab last read from or wrote to the key. Anything else found there
+  // was put there by another tab.
+  let lastText = null;
+
+  const write = () => {
+    const text = JSON.stringify(state);
+    storage.setItem(KEY, text);
+    lastText = text;
+  };
+
   try {
     if (!storage) throw new Error("no storage");
     const text = storage.getItem(KEY);
-    state = migrate(text ? JSON.parse(text) : null);
-    // Prove we can write, so a full or blocked store is noticed now and not on her first win.
-    storage.setItem(KEY, JSON.stringify(state));
+    const stored = text ? JSON.parse(text) : null;
+    state = migrate(stored);
+    lastText = text ?? null;
+    if (isNewer(stored)) {
+      newer = true;
+      persistent = false;
+    } else {
+      // Prove we can write, so a full or blocked store is noticed now and not on her first win.
+      write();
+    }
   } catch (error) {
     persistent = false;
     state = state || emptyState();
@@ -97,16 +133,19 @@ export function createStore(storage) {
     get persistent() {
       return persistent;
     },
+    get newer() {
+      return newer;
+    },
     save() {
       if (!persistent) return false;
       try {
-        storage.setItem(KEY, JSON.stringify(state));
+        write();
         return true;
       } catch (error) {
         // The board copy is the only large thing in here. Let it go before giving up on her wins.
         try {
           state.board = null;
-          storage.setItem(KEY, JSON.stringify(state));
+          write();
           return true;
         } catch (again) {
           persistent = false;
@@ -114,16 +153,60 @@ export function createStore(storage) {
         }
       }
     },
+    /**
+     * Two tabs each hold their own copy of the list, and a save writes the whole of it.
+     * Call this before changing anything, and whenever the page comes back into view, so a
+     * tab never saves an old copy over a win that was added in another one.
+     *
+     * Every change is saved as it is made, so there is never anything unsaved here to lose.
+     * A tab that could not save keeps what it has in memory and takes nothing in. A key that
+     * has gone missing is left to the next save to put back, never read as an empty list.
+     */
+    sync() {
+      if (!persistent) return false;
+      let text;
+      try {
+        text = storage.getItem(KEY);
+      } catch (error) {
+        return false;
+      }
+      if (text === null || text === undefined || text === lastText) return false;
+      let stored;
+      let next;
+      try {
+        stored = JSON.parse(text);
+        next = migrate(stored);
+      } catch (error) {
+        return false;
+      }
+      for (const key of Object.keys(state)) delete state[key];
+      Object.assign(state, next);
+      lastText = text;
+      if (isNewer(stored)) {
+        newer = true;
+        persistent = false;
+      }
+      return true;
+    },
   };
 }
 
 // ---- backup --------------------------------------------------------------
 
-export function exportWins(state, stamp) {
-  return JSON.stringify({ app: "contest-desk", v: VERSION, exported: stamp, wins: state.wins }, null, 2);
+/**
+ * The backup file's text. With { starters: true } it also lists the starter links already offered
+ * on this phone, so a starter win she removed does not come back on a new one.
+ */
+export function exportWins(state, stamp, { starters = false } = {}) {
+  const file = { app: "contest-desk", v: VERSION, exported: stamp, wins: state.wins };
+  if (starters) file.starters = Array.isArray(state.starters) ? state.starters : [];
+  return JSON.stringify(file, null, 2);
 }
 
-/** Merge wins from a backup file's text. Returns { added, skipped } or throws on unreadable text. */
+/**
+ * Merge wins from a backup file's text. Returns { added, skipped, updated } or throws on
+ * unreadable text. `updated` counts wins already on this phone that the file's copy replaced.
+ */
 export function importWins(state, text) {
   const data = JSON.parse(text);
   const incoming = Array.isArray(data) ? data : Array.isArray(data?.wins) ? data.wins : null;
@@ -138,14 +221,25 @@ export function importWins(state, text) {
   const take = (win) => spare.set(look(win), spare.get(look(win)) - 1);
   let added = 0;
   let skipped = 0;
+  let updated = 0;
   const rest = [];
   for (const raw of incoming) {
     const win = cleanWin(raw);
     if (!win) {
       skipped += 1;
     } else if (ids.has(win.id)) {
-      skipped += 1;
-      if (spare.get(look(win)) > 0) take(win);
+      const index = state.wins.findIndex((have) => have.id === win.id);
+      const have = state.wins[index];
+      if (have && have.confirm === true && win.confirm !== true) {
+        // This phone still holds the win as it first arrived, waiting to be confirmed, and
+        // the file holds the copy she has already corrected. Hers is the one to keep.
+        if (spare.get(look(have)) > 0) take(have);
+        state.wins[index] = win;
+        updated += 1;
+      } else {
+        skipped += 1;
+        if (spare.get(look(win)) > 0) take(win);
+      }
     } else {
       rest.push(win);
     }
@@ -155,24 +249,33 @@ export function importWins(state, text) {
       skipped += 1;
       take(win);
     } else {
+      // The same id twice in one file would give two rows that edit and remove as one.
+      if (ids.has(win.id)) win.id = newId();
       state.wins.push(win);
       ids.add(win.id);
       added += 1;
     }
   }
-  return { added, skipped };
+  // Starter links already offered on the phone the file came from count as offered here too.
+  if (Array.isArray(data?.starters)) {
+    if (!Array.isArray(state.starters)) state.starters = [];
+    for (const id of data.starters) {
+      if (typeof id === "string" && id && !state.starters.includes(id)) state.starters.push(id);
+    }
+  }
+  return { added, skipped, updated };
 }
 
-// ---- a gift link ---------------------------------------------------------
+// ---- a starter link ---------------------------------------------------------
 // A link can carry a few wins in its fragment (the part after #), which never leaves the
 // phone. The printed card uses this so her list starts with something in it without any
-// win being written into this public site. Each gifted win is added once, and stays gone
+// win being written into this public site. Each starter win is added once, and stays gone
 // if she removes it.
 
-const GIFT = /[#&]gift=([A-Za-z0-9_-]+)/;
+const STARTER = /[#&]starter=([A-Za-z0-9_-]+)/;
 
-export function readGift(hash) {
-  const match = GIFT.exec(hash || "");
+export function readStarter(hash) {
+  const match = STARTER.exec(hash || "");
   if (!match) return [];
   try {
     const base64 = match[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -183,7 +286,7 @@ export function readGift(hash) {
       .map((row, index) => {
         if (!Array.isArray(row)) return null;
         const [prize, station, date, value] = row;
-        const win = cleanWin({ id: `gift-${index}-${String(date || "")}`, prize, station, date, value, confirm: true });
+        const win = cleanWin({ id: `starter-${index}-${String(date || "")}`, prize, station, date, value, confirm: true });
         return win;
       })
       .filter(Boolean);
@@ -192,12 +295,12 @@ export function readGift(hash) {
   }
 }
 
-/** Add gifted wins that have not been offered before. Returns how many were added. */
-export function acceptGift(state, wins) {
+/** Add starter wins that have not been offered before. Returns how many were added. */
+export function acceptStarter(state, wins) {
   let added = 0;
   for (const win of wins) {
-    if (state.gifts.includes(win.id)) continue;
-    state.gifts.push(win.id);
+    if (state.starters.includes(win.id)) continue;
+    state.starters.push(win.id);
     if (state.wins.some((have) => have.id === win.id)) continue;
     state.wins.push(win);
     added += 1;

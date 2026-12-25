@@ -1,0 +1,55 @@
+{
+  "station": "knci",
+  "slug": "win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now",
+  "by": "hand",
+  "at": "2026-12-24",
+  "basis": {
+    "modified": "2026-10-30T10:56:37",
+    "rulesUrl": "https://kncifm.com/wp-content/uploads/sites/6/2025/12/MTWI-1000-Cash-Prize.pdf",
+    "rulesSha256": "62f97e8e272c86c04702f85bd3bc0ab4ddf2fdeab6b672ab8427fe58c9a4776f",
+    "textSha256": "59572aa74524f3270af6c07d7cde76658a42d3a4cf9f0e8e4a7486a55e575907"
+  },
+  "contest": {
+    "title": "$1000 Minute to Win It with Cody and Joe",
+    "prize": "$1,000 every weekday morning",
+    "value": 1000,
+    "methods": [
+      "online"
+    ],
+    "steps": [
+      "Sign up on the contest page. You must be 18 or older.",
+      "A station representative contacts you to confirm a date. Dates go first come, first served.",
+      "On your morning, at 6 AM, answer 10 questions in 60 seconds to win $1,000."
+    ],
+    "fine": null,
+    "opens": null,
+    "closes": null,
+    "confirmed": true,
+    "sources": [
+      {
+        "fields": [
+          "prize",
+          "steps"
+        ],
+        "url": "https://kncifm.com/contest/win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now/",
+        "quote": "WIN $1,000 every weekday morning at 6AM!"
+      },
+      {
+        "fields": [
+          "steps"
+        ],
+        "url": "https://kncifm.com/contest/win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now/",
+        "quote": "Correctly answer 10 Questions in 60 Seconds and WIN $1,000!"
+      },
+      {
+        "fields": [
+          "steps"
+        ],
+        "url": "https://kncifm.com/contest/win-1000-playing-minute-to-win-it-with-pat-and-cody-sign-up-now/",
+        "quote": "a representative will contact you to confirm participation"
+      }
+    ]
+  },
+  "windows": [],
+  "rejected": []
+}

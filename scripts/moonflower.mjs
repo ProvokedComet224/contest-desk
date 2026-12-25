@@ -17,14 +17,17 @@ const R = 90;
 const TOP = -96; // one star point leans a touch left of straight up, so it reads as drawn by hand
 
 // The rim: nearly round, drawn out to five soft points, with a slight waver.
+function rimRadius(deg) {
+  const lobe = 0.046 * Math.cos(rad(5 * (deg - TOP)));
+  const waver = 0.012 * Math.sin(rad(9 * deg + 40)) + 0.008 * Math.sin(rad(4 * deg + 200));
+  return R * (1 + lobe + waver);
+}
 function rim() {
   const points = [];
   const steps = 40;
   for (let i = 0; i < steps; i += 1) {
     const deg = (360 / steps) * i;
-    const lobe = 0.046 * Math.cos(rad(5 * (deg - TOP)));
-    const waver = 0.012 * Math.sin(rad(9 * deg + 40)) + 0.008 * Math.sin(rad(4 * deg + 200));
-    points.push(polar(CX, CY, R * (1 + lobe + waver), deg));
+    points.push(polar(CX, CY, rimRadius(deg), deg));
   }
   // Closed Catmull-Rom spline as cubic Beziers.
   let d = `M${pt(points[0])}`;
@@ -69,16 +72,25 @@ function frame(from, to) {
 }
 
 // The vine: stem, one heart-shaped leaf, a twisted bud, a tendril.
-const stem = "M103 193C84 226 112 256 97 292C90 310 78 322 80 344";
+// The stem leaves the bloom exactly on the rim, between two star points, and no line of
+// the vine crosses another: the leaf and the bud each stand clear on their own stalk.
+const STEM_FROM = polar(CX, CY, rimRadius(107), 107);
+const STEM_UPPER = [STEM_FROM, [98, 230], [112, 256], [97, 292]];
+const cubicAt = ([p0, p1, p2, p3], t) => {
+  const u = 1 - t;
+  const mix = (i) => u * u * u * p0[i] + 3 * u * u * t * p1[i] + 3 * u * t * t * p2[i] + t * t * t * p3[i];
+  return [mix(0), mix(1)];
+};
+const stem = `M${pt(STEM_UPPER[0])}C${pt(STEM_UPPER[1])} ${pt(STEM_UPPER[2])} ${pt(STEM_UPPER[3])}C90 310 78 322 80 344`;
 
 function heartLeaf() {
-  const notch = [78, 262];
-  const tip = [26, 314];
+  const notch = [63, 258];
+  const tip = [19, 311];
   const f = frame(notch, tip);
   const side = (s) =>
-    `M${f(0, 0)}C${f(-0.2, 0.14 * s)} ${f(-0.16, 0.5 * s)} ${f(0.1, 0.5 * s)}C${f(0.42, 0.5 * s)} ${f(0.74, 0.2 * s)} ${f(1, 0)}`;
-  const midrib = `M${f(0, 0)}Q${f(0.5, 0.05)} ${f(1, 0)}`;
-  const petiole = `M95 268C90 262 85 260 ${pt(notch)}`;
+    `M${f(0, 0)}C${f(-0.2, 0.13 * s)} ${f(-0.16, 0.45 * s)} ${f(0.1, 0.45 * s)}C${f(0.42, 0.45 * s)} ${f(0.74, 0.19 * s)} ${f(1, 0)}`;
+  const midrib = `M${f(0, 0)}Q${f(0.5, 0.045)} ${f(0.93, 0.004)}`;
+  const petiole = `M${pt(cubicAt(STEM_UPPER, 0.74))}C94 257 79 251 ${pt(notch)}`;
   return petiole + side(1) + side(-1) + midrib;
 }
 

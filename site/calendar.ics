@@ -1,0 +1,2234 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Contest Desk//Alerts 1.0//EN
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Contest Desk
+X-WR-CALDESC:On-air contest windows and last days to enter\, from the stati
+ ons' own pages. The station's page and official rules always have the last
+  word.
+X-WR-TIMEZONE:America/Los_Angeles
+REFRESH-INTERVAL;VALUE=DURATION:PT12H
+X-PUBLISHED-TTL:PT12H
+BEGIN:VTIMEZONE
+TZID:America/Los_Angeles
+BEGIN:DAYLIGHT
+TZOFFSETFROM:-0800
+TZOFFSETTO:-0700
+TZNAME:PDT
+DTSTART:20070311T020000
+RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU
+END:DAYLIGHT
+BEGIN:STANDARD
+TZOFFSETFROM:-0700
+TZOFFSETTO:-0800
+TZNAME:PST
+DTSTART:20071104T020000
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:cash-calls-20270112T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270112T075500
+DTEND;TZID=America/Los_Angeles:20270112T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270112T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270112T095500
+DTEND;TZID=America/Los_Angeles:20270112T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270112T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270112T115500
+DTEND;TZID=America/Los_Angeles:20270112T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270112T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270112T135500
+DTEND;TZID=America/Los_Angeles:20270112T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270112T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270112T155500
+DTEND;TZID=America/Los_Angeles:20270112T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270114T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270114T075500
+DTEND;TZID=America/Los_Angeles:20270114T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270114T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270114T095500
+DTEND;TZID=America/Los_Angeles:20270114T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270114T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270114T115500
+DTEND;TZID=America/Los_Angeles:20270114T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270114T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270114T135500
+DTEND;TZID=America/Los_Angeles:20270114T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270114T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270114T155500
+DTEND;TZID=America/Los_Angeles:20270114T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270119T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270119T075500
+DTEND;TZID=America/Los_Angeles:20270119T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270119T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270119T095500
+DTEND;TZID=America/Los_Angeles:20270119T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270119T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270119T115500
+DTEND;TZID=America/Los_Angeles:20270119T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270119T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270119T135500
+DTEND;TZID=America/Los_Angeles:20270119T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270119T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270119T155500
+DTEND;TZID=America/Los_Angeles:20270119T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270121T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270121T075500
+DTEND;TZID=America/Los_Angeles:20270121T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270121T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270121T095500
+DTEND;TZID=America/Los_Angeles:20270121T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270121T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270121T115500
+DTEND;TZID=America/Los_Angeles:20270121T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270121T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270121T135500
+DTEND;TZID=America/Los_Angeles:20270121T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270121T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270121T155500
+DTEND;TZID=America/Los_Angeles:20270121T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270126T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270126T075500
+DTEND;TZID=America/Los_Angeles:20270126T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270126T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270126T095500
+DTEND;TZID=America/Los_Angeles:20270126T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270126T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270126T115500
+DTEND;TZID=America/Los_Angeles:20270126T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270126T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270126T135500
+DTEND;TZID=America/Los_Angeles:20270126T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270126T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270126T155500
+DTEND;TZID=America/Los_Angeles:20270126T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270128T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270128T075500
+DTEND;TZID=America/Los_Angeles:20270128T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270128T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270128T095500
+DTEND;TZID=America/Los_Angeles:20270128T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270128T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270128T115500
+DTEND;TZID=America/Los_Angeles:20270128T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270128T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270128T135500
+DTEND;TZID=America/Los_Angeles:20270128T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270128T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270128T155500
+DTEND;TZID=America/Los_Angeles:20270128T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270202T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270202T075500
+DTEND;TZID=America/Los_Angeles:20270202T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270202T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270202T095500
+DTEND;TZID=America/Los_Angeles:20270202T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270202T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270202T115500
+DTEND;TZID=America/Los_Angeles:20270202T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270202T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270202T135500
+DTEND;TZID=America/Los_Angeles:20270202T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270202T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270202T155500
+DTEND;TZID=America/Los_Angeles:20270202T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270204T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270204T075500
+DTEND;TZID=America/Los_Angeles:20270204T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270204T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270204T095500
+DTEND;TZID=America/Los_Angeles:20270204T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270204T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270204T115500
+DTEND;TZID=America/Los_Angeles:20270204T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270204T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270204T135500
+DTEND;TZID=America/Los_Angeles:20270204T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270204T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270204T155500
+DTEND;TZID=America/Los_Angeles:20270204T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270209T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270209T075500
+DTEND;TZID=America/Los_Angeles:20270209T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270209T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270209T095500
+DTEND;TZID=America/Los_Angeles:20270209T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270209T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270209T115500
+DTEND;TZID=America/Los_Angeles:20270209T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270209T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270209T135500
+DTEND;TZID=America/Los_Angeles:20270209T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270209T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270209T155500
+DTEND;TZID=America/Los_Angeles:20270209T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270211T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270211T075500
+DTEND;TZID=America/Los_Angeles:20270211T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270211T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270211T095500
+DTEND;TZID=America/Los_Angeles:20270211T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270211T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270211T115500
+DTEND;TZID=America/Los_Angeles:20270211T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270211T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270211T135500
+DTEND;TZID=America/Los_Angeles:20270211T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270211T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270211T155500
+DTEND;TZID=America/Los_Angeles:20270211T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270216T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270216T075500
+DTEND;TZID=America/Los_Angeles:20270216T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270216T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270216T095500
+DTEND;TZID=America/Los_Angeles:20270216T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270216T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270216T115500
+DTEND;TZID=America/Los_Angeles:20270216T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270216T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270216T135500
+DTEND;TZID=America/Los_Angeles:20270216T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270216T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270216T155500
+DTEND;TZID=America/Los_Angeles:20270216T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270218T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270218T075500
+DTEND;TZID=America/Los_Angeles:20270218T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270218T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270218T095500
+DTEND;TZID=America/Los_Angeles:20270218T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270218T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270218T115500
+DTEND;TZID=America/Los_Angeles:20270218T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270218T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270218T135500
+DTEND;TZID=America/Los_Angeles:20270218T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270218T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270218T155500
+DTEND;TZID=America/Los_Angeles:20270218T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270223T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270223T075500
+DTEND;TZID=America/Los_Angeles:20270223T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270223T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270223T095500
+DTEND;TZID=America/Los_Angeles:20270223T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270223T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270223T115500
+DTEND;TZID=America/Los_Angeles:20270223T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270223T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270223T135500
+DTEND;TZID=America/Los_Angeles:20270223T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270223T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270223T155500
+DTEND;TZID=America/Los_Angeles:20270223T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270225T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270225T075500
+DTEND;TZID=America/Los_Angeles:20270225T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270225T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270225T095500
+DTEND;TZID=America/Los_Angeles:20270225T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270225T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270225T115500
+DTEND;TZID=America/Los_Angeles:20270225T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270225T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270225T135500
+DTEND;TZID=America/Los_Angeles:20270225T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270225T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270225T155500
+DTEND;TZID=America/Los_Angeles:20270225T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270302T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270302T075500
+DTEND;TZID=America/Los_Angeles:20270302T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270302T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270302T095500
+DTEND;TZID=America/Los_Angeles:20270302T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270302T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270302T115500
+DTEND;TZID=America/Los_Angeles:20270302T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270302T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270302T135500
+DTEND;TZID=America/Los_Angeles:20270302T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270302T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270302T155500
+DTEND;TZID=America/Los_Angeles:20270302T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270304T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270304T075500
+DTEND;TZID=America/Los_Angeles:20270304T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270304T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270304T095500
+DTEND;TZID=America/Los_Angeles:20270304T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270304T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270304T115500
+DTEND;TZID=America/Los_Angeles:20270304T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270304T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270304T135500
+DTEND;TZID=America/Los_Angeles:20270304T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270304T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270304T155500
+DTEND;TZID=America/Los_Angeles:20270304T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270309T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270309T075500
+DTEND;TZID=America/Los_Angeles:20270309T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270309T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270309T095500
+DTEND;TZID=America/Los_Angeles:20270309T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270309T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270309T115500
+DTEND;TZID=America/Los_Angeles:20270309T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270309T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270309T135500
+DTEND;TZID=America/Los_Angeles:20270309T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270309T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270309T155500
+DTEND;TZID=America/Los_Angeles:20270309T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270311T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270311T075500
+DTEND;TZID=America/Los_Angeles:20270311T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270311T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270311T095500
+DTEND;TZID=America/Los_Angeles:20270311T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270311T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270311T115500
+DTEND;TZID=America/Los_Angeles:20270311T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270311T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270311T135500
+DTEND;TZID=America/Los_Angeles:20270311T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270311T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270311T155500
+DTEND;TZID=America/Los_Angeles:20270311T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:closes-cash@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;VALUE=DATE:20270312
+DTEND;VALUE=DATE:20270313
+SUMMARY:Last day to enter: $50\,000 cash contest
+DESCRIPTION:Today is the last day to enter. Register for the cash contest\,
+  if you have not yet.\n\nThe station's page: https://now100fm.com/contest/
+ nows-your-chance-at-grand-in-your-hand/\nOfficial rules: https://now100fm.
+ com/wp-content/uploads/sites/5/2026/12/GROUP-CONTESTING-MONEY-JANUARY-2027
+ -RC-Edits-004-1.pdf
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Last day to enter: $50\,000 cash contest
+TRIGGER:-PT15H
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270316T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270316T075500
+DTEND;TZID=America/Los_Angeles:20270316T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270316T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270316T095500
+DTEND;TZID=America/Los_Angeles:20270316T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270316T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270316T115500
+DTEND;TZID=America/Los_Angeles:20270316T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270316T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270316T135500
+DTEND;TZID=America/Los_Angeles:20270316T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270316T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270316T155500
+DTEND;TZID=America/Los_Angeles:20270316T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270318T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270318T075500
+DTEND;TZID=America/Los_Angeles:20270318T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270318T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270318T095500
+DTEND;TZID=America/Los_Angeles:20270318T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270318T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270318T115500
+DTEND;TZID=America/Los_Angeles:20270318T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270318T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270318T135500
+DTEND;TZID=America/Los_Angeles:20270318T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270318T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270318T155500
+DTEND;TZID=America/Los_Angeles:20270318T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270323T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270323T075500
+DTEND;TZID=America/Los_Angeles:20270323T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270323T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270323T095500
+DTEND;TZID=America/Los_Angeles:20270323T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270323T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270323T115500
+DTEND;TZID=America/Los_Angeles:20270323T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270323T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270323T135500
+DTEND;TZID=America/Los_Angeles:20270323T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270323T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270323T155500
+DTEND;TZID=America/Los_Angeles:20270323T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270325T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270325T075500
+DTEND;TZID=America/Los_Angeles:20270325T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270325T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270325T095500
+DTEND;TZID=America/Los_Angeles:20270325T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270325T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270325T115500
+DTEND;TZID=America/Los_Angeles:20270325T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270325T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270325T135500
+DTEND;TZID=America/Los_Angeles:20270325T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270325T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270325T155500
+DTEND;TZID=America/Los_Angeles:20270325T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270330T0800@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270330T075500
+DTEND;TZID=America/Los_Angeles:20270330T081500
+SUMMARY:Cash contest name call\, about 8 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 8 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270330T1000@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270330T095500
+DTEND;TZID=America/Los_Angeles:20270330T101500
+SUMMARY:Cash contest name call\, about 10 AM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 10 AM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270330T1200@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270330T115500
+DTEND;TZID=America/Los_Angeles:20270330T121500
+SUMMARY:Cash contest name call\, about noon
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about noon
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270330T1400@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270330T135500
+DTEND;TZID=America/Los_Angeles:20270330T141500
+SUMMARY:Cash contest name call\, about 2 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 2 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cash-calls-20270330T1600@contest-desk
+DTSTAMP:20261225T000000Z
+DTSTART;TZID=America/Los_Angeles:20270330T155500
+DTEND;TZID=America/Los_Angeles:20270330T161500
+SUMMARY:Cash contest name call\, about 4 PM
+DESCRIPTION:Listen for your name. If you hear it\, call that station within
+  10 minutes.\nBe listening 5 minutes early.\n\nCall Now 100.5: (916) 866-1
+ 005\nCall New Country 105.1: 1-800-850-1051\nCall Mix 96: (916) 999-9696\n
+ \nThe station's page: https://now100fm.com/contest/nows-your-chance-at-gra
+ nd-in-your-hand/
+URL:https://now100fm.com/contest/nows-your-chance-at-grand-in-your-hand/
+TRANSP:TRANSPARENT
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Cash contest name call\, about 4 PM
+TRIGGER:-PT5M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

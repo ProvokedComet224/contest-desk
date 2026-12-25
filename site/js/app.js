@@ -7,9 +7,10 @@ import {
   addDays, daysBetween, pacificParts, sayDay, sayInstant, sayMonthShort, sayShortDay, sayTime,
   sayWeekdayShort, splitSpan,
 } from "./time.js";
-import { GROUP_STATIONS, cashRule, clearDate, eligibility, hasValue, sortWins, tierFor, yearTotal } from "./rules.js";
-import { agenda, contestStatus, isConfirmed, isRange, liveNow, nextUp, sayDays, sayTimes } from "./windows.js";
-import { acceptGift, cleanWin, createStore, exportWins, importWins, newId, readGift } from "./store.js";
+import { GROUP_STATIONS, cashRule, clearDate, eligibility, hasValue, isUndated, sortWins, tierFor, yearTotal } from "./rules.js";
+import { agenda, cleanBoard, contestStatus, isConfirmed, isRange, liveNow, nextUp, sayDays, sayTimes } from "./windows.js";
+import { KEY, acceptStarter, cleanWin, createStore, exportWins, importWins, newId, readStarter } from "./store.js";
+import { HOLD_TYPE, feedAddresses, holdCalendar, holdFileName } from "./ics.js";
 
 const STALE_AFTER_DAYS = 3;
 const REFRESH_AFTER_MS = 10 * 60 * 1000;
@@ -21,6 +22,7 @@ const FALLBACK_BOARD = {
   phones: { now: { name: "Now 100.5", tel: "+19168661005", show: "(916) 866-1005", use: "Call and text line", text: true } },
   contests: [],
   windows: [],
+  skipped: 0,
 };
 
 const STATION_NAMES = { now: "Now 100.5", knci: "New Country 105.1", mix: "Mix 96", other: "Another station" };
@@ -60,6 +62,20 @@ const spokenDigits = (tel) => {
   return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].map((part) => part.split("").join(" ")).join(", ");
 };
 
+const TOLL_FREE = ["800", "833", "844", "855", "866", "877", "888"];
+
+/**
+ * "+19168661005" becomes "(916) 866-1005", and a toll-free number "1-800-850-1051".
+ * The number she reads, copies and dials by hand is always written out from the number
+ * the Call button dials, so the two can never disagree.
+ */
+function sayNumber(tel) {
+  const d = tel.slice(2);
+  const area = d.slice(0, 3);
+  const rest = `${d.slice(3, 6)}-${d.slice(6)}`;
+  return TOLL_FREE.includes(area) ? `1-${area}-${rest}` : `(${area}) ${rest}`;
+}
+
 // ---- state ---------------------------------------------------------------
 
 let storage = null;
@@ -71,8 +87,11 @@ try {
 const store = createStore(storage);
 const state = store.state;
 
-let board = usableBoard(state.board) ? state.board : FALLBACK_BOARD;
-let boardSource = usableBoard(state.board) ? "saved" : "loading"; // "live" | "saved" | "loading" | "none"
+// The board is kept in storage as it arrived, and drawn from a copy with anything the page
+// could trip over left out (see cleanBoard).
+const savedBoard = cleanBoard(state.board);
+let board = savedBoard || FALLBACK_BOARD;
+let boardSource = savedBoard ? "saved" : "loading"; // "live" | "saved" | "loading" | "none"
 let lastFetch = 0;
 
 const ui = {
@@ -80,7 +99,13 @@ const ui = {
   armed: null, // id of a win whose Remove has been tapped once
   armedTimer: 0,
   winsNote: "",
+  holdNote: "", // what happened after "Add ... to my calendar"
+  holdFor: "", // which offer that note belongs to, as "kind:date"
   key: "",
+  notices: null, // the notices as last written, so they are only written again when they change
+  focusAfter: null, // id of the element to move focus to after the next draw
+  countdownTarget: null,
+  shareFailed: false, // the share sheet refused once, so "Send it to my computer" emails instead
 };
 
 // A preview clock, for looking at the desk as it will be at another moment:
@@ -92,14 +117,46 @@ const previewAt = (() => {
 })();
 const nowDate = () => new Date(Date.now() + (previewAt ?? 0));
 
-function usableBoard(value) {
-  return Boolean(value && typeof value === "object" && value.phones && Array.isArray(value.contests) && Array.isArray(value.windows));
-}
-
 function save() {
   const ok = store.save();
   if (!ok) renderNotices(pacificParts(nowDate()));
   return ok;
+}
+
+/** What to add to a note when a change could not be saved. */
+const notKept = () => (store.newer
+  ? " This copy of the desk is older than your list, so the change will not be kept. Close the desk and open it again."
+  : " This phone is not saving right now, so it will not be kept.");
+
+/**
+ * Take in what another tab has saved, before this one changes or saves anything.
+ * Each tab holds its own copy of the list and a save writes the whole of it, so a tab
+ * that skipped this would put its old copy back over a win added in the other one.
+ * Returns true when something changed and the page needs drawing again.
+ */
+function takeIn() {
+  if (!store.sync()) return false;
+  // A win being edited or armed for removal here may have been removed over there.
+  const has = (id) => state.wins.some((win) => win.id === id);
+  if (ui.form && ui.form.id !== "new" && !has(ui.form.id)) {
+    ui.form = null;
+    ui.winsNote = "That win was removed in another tab.";
+  }
+  if (ui.armed && !has(ui.armed)) ui.armed = null;
+  return true;
+}
+
+/**
+ * Draw the page, and say whether it worked. A board the desk cannot draw must never leave
+ * her with a blank page, so the callers fall back to a board that can be drawn.
+ */
+function draw(force = false) {
+  try {
+    renderAll(force);
+    return true;
+  } catch (error) {
+    return false;
+  }
 }
 
 const say = (text) => {
@@ -117,23 +174,41 @@ async function loadBoard() {
   try {
     const response = await fetch(`board.json?t=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`board ${response.status}`);
-    const fresh = await response.json();
-    if (!usableBoard(fresh)) throw new Error("board shape");
+    const raw = await response.json();
+    const fresh = cleanBoard(raw);
+    if (!fresh) throw new Error("board shape");
+    // Another tab may have saved a win while this was on its way.
+    takeIn();
+    const before = board;
     board = fresh;
     // The service worker answers with its saved copy when the network is down.
     boardSource = response.headers.get("x-desk-source") === "saved" ? "saved" : "live";
-    state.board = fresh;
+    // The new board is drawn before it is saved. One that cannot be drawn is never kept,
+    // so it cannot come back from storage the next time she opens the desk.
+    if (!draw(true)) {
+      board = before;
+      throw new Error("board draw");
+    }
+    state.board = raw;
     state.boardSavedAt = new Date().toISOString();
     save();
+    return;
   } catch (error) {
-    if (usableBoard(state.board)) {
-      board = state.board;
+    const saved = cleanBoard(state.board);
+    if (saved) {
+      board = saved;
       boardSource = "saved";
     } else {
-      boardSource = "none";
+      boardSource = board === FALLBACK_BOARD ? "none" : "saved";
     }
   }
-  renderAll(true);
+  if (!draw(true) && board !== FALLBACK_BOARD) {
+    // Not even the saved board can be drawn. Let it go; the station's number is still right.
+    board = FALLBACK_BOARD;
+    boardSource = "none";
+    state.board = null;
+    draw(true);
+  }
 }
 
 function checkedInfo(p) {
@@ -167,60 +242,181 @@ function renderNotices(p) {
   if (stale.length) {
     notes.push(`<p class="notice"><strong>${esc(stale.join(" and "))} could not be checked last time.</strong> What you see for ${stale.length === 1 ? "it" : "them"} is from an earlier check.</p>`);
   }
-  if (!store.persistent) {
-    notes.push('<p class="notice"><strong>This phone is not saving for the desk right now.</strong> Everything still works, but wins you add will be gone when you close the page. Private browsing is the usual cause.</p>');
+  if (board.skipped) {
+    notes.push('<p class="notice"><strong>Part of the contest board could not be read.</strong> The rest is shown as usual. If something seems to be missing, the station\'s own page has it.</p>');
   }
-  $("notices").innerHTML = notes.join("");
+  if (store.newer) {
+    notes.push('<p class="notice"><strong>This copy of the desk is older than your list.</strong> Your wins are safe and shown below, but nothing you change here will be kept. Close the desk and open it again to get the new one.</p>');
+  } else if (!store.persistent) {
+    notes.push('<p class="notice"><strong>This phone is not saving for the desk right now.</strong> Everything still works, but wins you add will be gone when you close the page. Private browsing is the usual cause.</p>');
+  } else if (inSafariTab()) {
+    notes.push('<p class="notice"><strong>You are looking at the desk in Safari.</strong> Safari can clear a saved list after a week without a visit. The copy on your Home Screen keeps your wins. <a href="#setup" data-jump="setup">How to add it</a></p>');
+  } else if (inMacSafari() && state.wins.length) {
+    notes.push('<p class="notice"><strong>Safari can clear a saved list after a week without a visit.</strong> Your phone keeps its own list. To keep this one too, use Export now and then. <a href="#wins" data-jump="wins">Go to your wins</a></p>');
+  }
+  // Written only when the words change. The notices are a live region, and a screen reader
+  // would read them out again every time they were put back.
+  const html = notes.join("");
+  if (html !== ui.notices) {
+    ui.notices = html;
+    $("notices").innerHTML = html;
+  }
 }
 
 // ---- 1. Today ------------------------------------------------------------
 
 function greeting(p) {
-  if (p.m === 12 && p.d === 25) return "Merry Christmas, Mom.";
-  if (p.h >= 5 && p.h < 12) return "Good morning, Mom.";
-  if (p.h >= 12 && p.h < 17) return "Good afternoon, Mom.";
-  return "Good evening, Mom.";
+  if (p.h >= 5 && p.h < 12) return "Good morning.";
+  if (p.h >= 12 && p.h < 17) return "Good afternoon.";
+  return "Good evening.";
 }
 
 function statusParts(p) {
   const wins = state.wins;
   const result = eligibility(wins, p.ymd);
+  // A win keeps the answer open for want of a value, or for want of a date (see rules.js).
+  const first = result.unknown[0];
+  const needsDate = Boolean(first) && result.undated.includes(first);
   if (result.state === "hold") {
     const started = result.win;
+    const lacking = result.undated.length === result.unknown.length ? "a date" : result.undated.length ? "a value or a date" : "a value";
     const more = result.unknown.length
-      ? ` ${result.unknown.length === 1 ? "Another win still needs" : "Other wins still need"} a value, so this could be later.`
+      ? ` ${result.unknown.length === 1 ? "Another win still needs" : "Other wins still need"} ${lacking}, so this could be later.`
       : "";
     return {
       state: "hold",
       head: `On hold until ${sayDay(result.until, p.y).replace(/^\w+, /, "")}.`,
       note: `${plural(result.daysLeft, "day")} to go. ${esc(started.prize)} started a ${result.tier.words.replace(" ", "-").replace(/s$/, "")} wait.${more} The station may waive a wait.`,
-      action: result.unknown.length ? { win: result.unknown[0] } : null,
+      action: first ? { win: first, date: needsDate } : null,
+      until: result.until,
     };
   }
   if (result.state === "needs-value") {
-    const first = result.unknown[0];
     const extra = result.unknown.length > 1 ? ` and ${plural(result.unknown.length - 1, "other win")}` : "";
     return {
       state: "needs-value",
-      head: "Add a prize value.",
-      note: `The desk needs a value for ${esc(first.prize)}${extra} before it can say when you are clear to win again.`,
-      action: { win: first },
+      head: needsDate ? "Add a date." : "Add a prize value.",
+      note: `The desk needs a ${needsDate ? "date" : "value"} for ${esc(first.prize)}${extra} before it can say when you are clear to win again.`,
+      action: { win: first, date: needsDate },
     };
   }
   return {
     state: "clear",
     head: "Clear to win.",
-    note: wins.length ? "Nothing in your wins list is holding you back." : "No wins are logged yet, so nothing is holding you back.",
+    note: wins.length ? "Nothing in your wins list is holding you back." : emptyListNote(),
     action: null,
   };
 }
 
-function cashLine(p) {
-  const cash = board.contests.find((c) => c.id === "cash");
-  if (!cash) return "";
+/**
+ * What Today says under "Clear to win." when no win is logged. The copy on her iPhone's
+ * Home Screen is where her list lives, so there an empty list means what it says. Anywhere
+ * else (a browser tab, a computer) the list may simply be somewhere else, and the desk
+ * must not let an empty copy sound like an answer.
+ */
+function emptyListNote() {
+  if (onHomeScreen()) return "No wins are logged yet, so nothing is holding you back.";
+  // Safari on the phone itself: the other copy is the one on her Home Screen.
+  if (inSafariTab()) return "No wins are logged here yet. If your list is in the desk on your Home Screen, that is the one to trust.";
+  return "No wins are logged on this device. If your list is on your phone, the phone is the one to trust.";
+}
+
+/** The cash contest's 60-day rule, when it is holding her: { until, total }, or null. */
+function cashHold(p) {
+  if (!board.contests.some((c) => c.id === "cash")) return null;
   const result = cashRule(state.wins, p.ymd);
-  if (result.state !== "hold") return "";
-  return `<p class="cash-hold"><strong>Cash contest: on hold until ${esc(sayDay(result.until, p.y))}.</strong> You have logged ${esc(money(result.total))} from these three stations in the last 60 days, and the rule draws its line at $600.</p>`;
+  return result.state === "hold" ? result : null;
+}
+
+function cashLine(p, { offer = false } = {}) {
+  const result = cashHold(p);
+  if (!result) return "";
+  return `<p class="cash-hold"><strong>Cash contest: on hold until ${esc(sayDay(result.until, p.y))}.</strong> You have logged ${esc(money(result.total))} from these three stations in the last 60 days, and the rule draws its line at $600.</p>${offer ? holdOffer("cash", result.until, p) : ""}`;
+}
+
+// ---- her clear date, as a calendar file made on this phone -----------------
+//
+// The day she can win again comes from her own wins, so it is never in the public feed.
+// Today offers it as a one-day calendar file instead. The file is built here, holds the
+// date and a few plain words, and goes straight from this page to her phone's calendar.
+// Nothing is fetched and nothing is sent.
+
+/** The quiet button under an on-hold sentence. `kind` is "prizes" or "cash". */
+function holdOffer(kind, until, p) {
+  const day = sayDay(until, p.y).replace(/^\w+, /, "");
+  return `<p class="status-action"><button type="button" class="link" data-hold="${esc(kind)}" data-until="${esc(until)}">Add ${esc(day)} to my calendar</button></p>`;
+}
+
+/** True in the copy of the desk opened from her iPhone's Home Screen. */
+const onHomeScreen = () => window.navigator.standalone === true;
+
+// Safari may clear what a site has saved after a week without a visit. A copy opened from
+// the Home Screen (or, on a Mac, from the Dock) is not held to that, so those two say nothing.
+
+const userAgent = () => String(window.navigator.userAgent || "");
+/** An iPhone or iPad. An iPad calls itself a Mac, but a Mac has no touch screen. */
+const onApplePhone = () => /iPhone|iPad|iPod/.test(userAgent()) || (/Macintosh/.test(userAgent()) && window.navigator.maxTouchPoints > 1);
+/** True in a browser tab on an iPhone or iPad, where the Home Screen copy is the safe one. */
+const inSafariTab = () => window.navigator.standalone === false && onApplePhone();
+/** True in Safari on a Mac, where the same week applies and there is no Home Screen. */
+const inMacSafari = () => window.navigator.standalone !== true && !onApplePhone()
+  && /Macintosh/.test(userAgent()) && /Safari\//.test(userAgent()) && !/Chrom|Edg\/|OPR\/|Firefox/.test(userAgent());
+
+/**
+ * Hand her the calendar file, and return the words to show under the button.
+ * This runs inside her tap, with nothing awaited first, so the phone treats what
+ * follows as something she asked for.
+ */
+function offerHold(kind, until) {
+  let text;
+  let name;
+  try {
+    text = holdCalendar({ until, kind, now: nowDate() });
+    name = holdFileName(until, kind);
+  } catch (error) {
+    return "";
+  }
+  const day = sayDay(until, pacificParts(nowDate()).y);
+  if (onHomeScreen()) {
+    // Opened from the Home Screen, an iPhone has no way back from a file it is shown,
+    // short of closing the desk. The share sheet is the one safe way to hand a file over.
+    let file = null;
+    try {
+      file = new File([text], name, { type: HOLD_TYPE });
+    } catch (error) {
+      file = null;
+    }
+    let canShare = false;
+    try {
+      canShare = Boolean(file && navigator.canShare && navigator.canShare({ files: [file] }));
+    } catch (error) {
+      canShare = false;
+    }
+    if (!canShare) return `This copy of the desk cannot hand a file to your calendar. Add ${day} by hand instead.`;
+    navigator.share({ files: [file] }).catch((error) => {
+      if (error && error.name === "AbortError") return;
+      showHoldNote(`The file could not be handed over. Add ${day} to your calendar by hand instead.`);
+    });
+    return "If Calendar is not in the list, choose Save to Files, then open the file there and tap Add to Calendar.";
+  }
+  // In Safari or any other browser tab: a link to the file itself, written out in full
+  // in the link, so there is nothing to fetch. Safari offers to add it to her calendar.
+  const link = document.createElement("a");
+  link.href = `data:${HOLD_TYPE};charset=utf-8,${encodeURIComponent(text)}`;
+  link.download = name;
+  link.rel = "noopener";
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  return `A calendar file for ${day} is ready. Open it and tap Add to Calendar. If nothing happened, add the day by hand.`;
+}
+
+/** The words under the offer. The note is a live region, so a screen reader hears them too. */
+function showHoldNote(text) {
+  ui.holdNote = text;
+  const note = $("hold-note");
+  if (note) note.textContent = text;
 }
 
 function todoLine(p) {
@@ -229,20 +425,23 @@ function todoLine(p) {
     if (!contest.track || !contest.todo || state.checks[contest.id]) continue;
     const status = contestStatus(contest, p.ymd);
     if (status.state !== "open" && status.state !== "closes") continue;
-    const closes = status.state === "closes" ? ` Entries close ${esc(sayDay(status.date, p.y))}.` : "";
+    const closes = status.state === "closes" ? ` Entries close <span class="nb">${esc(sayDay(status.date, p.y))}.</span>` : "";
     items.push(`<p class="todo">Still to do: <a href="#c-${esc(contest.id)}" data-jump="c-${esc(contest.id)}">${esc(contest.todo.charAt(0).toLowerCase() + contest.todo.slice(1))}</a>.${closes}</p>`);
   }
   return items.join("");
 }
 
-function countdownHtml(target) {
+function countdownGroups(target) {
   const span = splitSpan(target - nowDate());
-  const groups = span.days > 0
+  return span.days > 0
     ? [[span.days, span.days === 1 ? "day" : "days"], [span.hours, "hr"], [span.minutes, "min"]]
     : span.hours > 0
       ? [[span.hours, "hr"], [span.minutes, "min"], [span.seconds, "sec"]]
       : [[span.minutes, "min"], [span.seconds, "sec"]];
-  return groups.map(([n, unit]) => `<span class="count"><span class="count-n">${n}</span><span class="count-u">${unit}</span></span>`).join("");
+}
+
+function countdownHtml(target) {
+  return countdownGroups(target).map(([n, unit]) => `<span class="count"><span class="count-n">${n}</span><span class="count-u">${unit}</span></span>`).join("");
 }
 
 function phoneBlock(id, { label, big = false, textToo = false }) {
@@ -250,16 +449,17 @@ function phoneBlock(id, { label, big = false, textToo = false }) {
   const tel = phone && safeTel(phone.tel);
   if (!tel) return "";
   const lines = numberLines(tel);
+  const shown = sayNumber(tel);
   const actions = [`<a class="btn" href="tel:${tel}" aria-label="Call ${esc(phone.name)}">Call</a>`];
   if (textToo && phone.text) actions.push(`<a class="btn btn-quiet" href="sms:${tel}">Text</a>`);
-  actions.push(`<button type="button" class="btn btn-quiet" data-copy="${esc(phone.show)}">Copy number</button>`);
+  actions.push(`<button type="button" class="btn btn-quiet" data-copy="${esc(shown)}">Copy number</button>`);
   return `
     <div class="phone${big ? " phone-big" : ""}">
       <p class="phone-label">${esc(label)}</p>
       <p class="sr">${esc(spokenDigits(tel))}</p>
       <p class="phone-number" aria-hidden="true"><span>${lines[0]}</span> <span>${lines[1]}</span></p>
       <div class="actions">${actions.join("")}</div>
-      <p class="phone-plain">By hand: ${esc(phone.show)}</p>
+      <p class="phone-plain">By hand: ${esc(shown)}</p>
     </div>`;
 }
 
@@ -273,17 +473,27 @@ function renderToday(p) {
   $("dateline").textContent = sayDay(p.ymd);
 
   const action = status.action
-    ? `<p class="status-action"><button type="button" class="btn" data-edit="${esc(status.action.win.id)}">Add the value</button></p>`
+    ? `<p class="status-action"><button type="button" class="btn" data-edit="${esc(status.action.win.id)}"${status.action.date ? ' data-need="date"' : ""}>${status.action.date ? "Add the date" : "Add the value"}</button></p>`
     : "";
+  // Her clear date as a calendar file, offered in the calm state only. A live window is for the call.
+  const offer = status.until ? holdOffer("prizes", status.until, p) : "";
+  const cash = cashHold(p);
+  const offered = [status.until ? `prizes:${status.until}` : "", cash ? `cash:${cash.until}` : ""].filter(Boolean);
+  // A note about a day that is no longer on offer (she edited a win) is dropped.
+  if (!offered.includes(ui.holdFor)) {
+    ui.holdNote = "";
+    ui.holdFor = "";
+  }
+  const holdNote = offered.length ? `<p class="hold-note" id="hold-note" role="status">${esc(ui.holdNote)}</p>` : "";
 
   // Markup only: the words are unchanged, "until [date]" is wrapped so it can sit on its own line.
-  const headHtml = esc(status.head).replace(/^On hold (until .+)$/, 'On hold <span class="status-until">$1</span>');
+  const headHtml = esc(status.head).replace(/^On hold until (.+)$/, 'On hold <span class="status-until">until <span class="nb">$1</span></span>');
 
   const nextHtml = next
     ? `<div class="next">
         <h2 class="label">Next to listen for</h2>
         <p class="next-what">${esc(next.window.label)}</p>
-        <p class="next-when">${esc(sayDay(next.ymd, p.y))}, ${isRange(next.window) ? "" : "about "}${esc(sayTime(next.at))}</p>
+        <p class="next-when">${esc(sayDay(next.ymd, p.y))}, <span class="nb">${isRange(next.window) ? "" : "about "}${esc(sayTime(next.at))}</span></p>
         <p class="countdown" id="countdown" role="timer" aria-label="Time until then">${countdownHtml(next.instant)}</p>
         ${next.window.tip ? `<p class="next-tip">${esc(next.window.tip)}</p>` : ""}
         <p class="next-more"><a href="#c-${esc(next.window.contestId)}" data-jump="c-${esc(next.window.contestId)}">How this one works</a></p>
@@ -331,7 +541,9 @@ function renderToday(p) {
       <h1 id="today-head" class="status">${headHtml}</h1>
       <p class="status-note">${status.note}</p>
       ${action}
-      ${cashLine(p)}
+      ${offer}
+      ${cashLine(p, { offer: true })}
+      ${holdNote}
       ${nextHtml}
       ${todoLine(p)}`;
   }
@@ -340,9 +552,21 @@ function renderToday(p) {
   ui.countdownTarget = next ? next.instant : null;
 }
 
+/** Once a second. Only the numbers that changed are touched; nothing in the page is replaced. */
 function tickCountdown() {
   const element = $("countdown");
-  if (element && ui.countdownTarget) element.innerHTML = countdownHtml(ui.countdownTarget);
+  if (!element || !ui.countdownTarget) return;
+  const groups = countdownGroups(ui.countdownTarget);
+  const counts = element.children;
+  if (counts.length !== groups.length) {
+    element.innerHTML = countdownHtml(ui.countdownTarget);
+    return;
+  }
+  groups.forEach(([n, unit], index) => {
+    const [number, word] = counts[index].children;
+    if (number.textContent !== String(n)) number.textContent = String(n);
+    if (word.textContent !== unit) word.textContent = unit;
+  });
 }
 
 // ---- 2. Coming up --------------------------------------------------------
@@ -370,7 +594,8 @@ function agendaItem(item, p) {
 }
 
 function renderComing(p) {
-  const week = agenda(board, p.ymd, 7);
+  // Today's times that are already over are left out: this is what is still to come.
+  const week = agenda(board, p.ymd, 7, p.minutes);
   const parts = [];
   parts.push(`<p class="lede">The next seven days, through ${esc(sayDay(week.last, p.y))}.</p>`);
   if (week.days.length) {
@@ -428,10 +653,11 @@ function renderDial(p) {
           const phone = board.phones[id];
           const tel = phone && safeTel(phone.tel);
           if (!tel) return "";
+          const shown = sayNumber(tel);
           return `<li class="callback">
             <span class="callback-label">If ${esc(phone.name)} read your name</span>
-            <span class="callback-number">${esc(phone.show)}</span>
-            <span class="callback-actions"><a class="link" href="tel:${tel}" aria-label="Call ${esc(phone.name)}">Call</a><button type="button" class="link" data-copy="${esc(phone.show)}" aria-label="Copy the ${esc(phone.name)} number">Copy</button></span>
+            <span class="callback-number">${esc(shown)}</span>
+            <span class="callback-actions"><a class="link" href="tel:${tel}" aria-label="Call ${esc(phone.name)}">Call</a><button type="button" class="link" data-copy="${esc(shown)}" aria-label="Copy the ${esc(phone.name)} number">Copy</button></span>
           </li>`;
         }).join("")}
       </ul>
@@ -580,14 +806,20 @@ function winForm(win, p) {
 function winRow(win, p) {
   if (ui.form && ui.form.id === win.id) return `<li class="win win-editing">${winForm(win, p)}</li>`;
   const armed = ui.armed === win.id;
-  const flag = win.confirm
-    ? `<p class="win-flag">${hasValue(win) ? "Confirm the date." : "Confirm the date and add the value."}</p>`
-    : hasValue(win) ? "" : '<p class="win-flag">Add the value when you know it.</p>';
+  // A win the rules cannot place in time asks for its date before anything else.
+  const flag = isUndated(win, p.ymd)
+    ? `<p class="win-flag">${hasValue(win) ? "Add the date you won." : "Add the date you won, and the value when you know it."}</p>`
+    : win.confirm
+      ? `<p class="win-flag">${hasValue(win) ? "Confirm the date." : "Confirm the date and add the value."}</p>`
+      : hasValue(win) ? "" : '<p class="win-flag">Add the value when you know it.</p>';
+  // After the station's name and a comma, "Sometime in 2019" reads on in lower case.
+  const when = winWhen(win, p);
+  const whenInline = win.date ? when : when.charAt(0).toLowerCase() + when.slice(1);
   return `
     <li class="win" id="win-${esc(win.id)}">
       <div class="win-main">
         <p class="win-prize">${esc(win.prize)}</p>
-        <p class="win-meta">${esc(STATION_NAMES[win.station] || STATION_NAMES.other)}, ${esc(winWhen(win, p))}</p>
+        <p class="win-meta">${esc(STATION_NAMES[win.station] || STATION_NAMES.other)}, ${esc(whenInline)}</p>
         ${flag}
         ${winWait(win, p)}
       </div>
@@ -614,8 +846,7 @@ function renderWins(p) {
   const parts = [];
   parts.push(`
     <blockquote class="before">
-      <p>About 30 Disneyland tickets and a stack of concert tickets.</p>
-      <footer>Before the desk, by Tanner's count</footer>
+      <p>About 30 Disneyland tickets and a stack of concert tickets before this desk</p>
     </blockquote>
     <div class="year">
       ${yearHtml}
@@ -698,7 +929,7 @@ function submitWin(form) {
     }
   }
   ui.form = null;
-  if (!save()) ui.winsNote += " This phone is not saving right now, so it will not be kept.";
+  if (!save()) ui.winsNote += notKept();
   renderAll(true);
   say(ui.winsNote);
 }
@@ -738,7 +969,9 @@ async function copyText(text) {
 }
 
 async function exportFile(p) {
-  const text = exportWins(state, p.ymd);
+  // The file lists the starter links already offered here, so a starter win she has removed
+  // does not come back when the file is read into a new phone.
+  const text = exportWins(state, p.ymd, { starters: true });
   const name = `contest-desk-wins-${p.ymd}.json`;
   try {
     const file = new File([text], name, { type: "application/json" });
@@ -768,12 +1001,51 @@ function situationKey(p) {
   return [p.ymd, live, next ? `${next.window.id}@${next.ymd}@${next.at}` : "", greeting(p), checkedInfo(p).old].join("|");
 }
 
+// A redraw replaces the buttons and links inside a section, and focus on one of them would
+// be dropped to the top of the page: a keyboard or VoiceOver user would lose her place when
+// a window goes live or the board refreshes. So the place is noted before and found again after.
+
+const REDRAWN = "#today-body, #coming-body, #dial-body, #board-body, #wins-body";
+const HOOKS = ["data-jump", "data-copy", "data-hold", "data-edit", "data-remove", "data-check", "data-add", "data-add-year", "data-copy-list", "data-export", "data-import"];
+
+/** Where focus is, as something that can be found again after a redraw, or null. */
+function focusPlace() {
+  const element = document.activeElement;
+  const body = element && element.closest ? element.closest(REDRAWN) : null;
+  // The win form is never redrawn under her, so focus inside it needs no help.
+  if (!body || element.closest("#winform")) return null;
+  const quoted = (value) => `"${String(value).replace(/["\\]/g, "\\$&")}"`;
+  const hook = HOOKS.find((name) => element.hasAttribute(name));
+  let selector = null;
+  if (hook) selector = `[${hook}=${quoted(element.getAttribute(hook))}]`;
+  else if (element.id) selector = `[id=${quoted(element.id)}]`;
+  else if (element.matches("a[href]")) selector = `a[href=${quoted(element.getAttribute("href"))}]`;
+  else if (element.matches("summary")) {
+    const entry = element.closest("[id]");
+    if (entry && entry !== body) selector = `[id=${quoted(entry.id)}] summary`;
+  }
+  const index = selector ? [...body.querySelectorAll(selector)].indexOf(element) : -1;
+  return { body: body.id, selector, index };
+}
+
+function restoreFocus(place) {
+  // Only when the redraw really took focus away. Anything else that has focus keeps it.
+  if (!place || (document.activeElement && document.activeElement !== document.body)) return;
+  const body = $(place.body);
+  if (!body) return;
+  const same = place.selector ? body.querySelectorAll(place.selector) : [];
+  // The same control if it is still there; otherwise the section it was in, so she stays put.
+  const target = same[place.index] || same[0] || body.closest("section");
+  if (target) target.focus({ preventScroll: true });
+}
+
 function renderAll(force = false) {
   const p = pacificParts(nowDate());
   const key = situationKey(p);
   if (!force && key === ui.key) return;
   const dayChanged = !ui.key.startsWith(p.ymd);
   ui.key = key;
+  const place = focusPlace();
   renderNotices(p);
   renderToday(p);
   renderComing(p);
@@ -790,8 +1062,10 @@ function renderAll(force = false) {
       target.setAttribute("tabindex", "-1");
       target.focus({ preventScroll: true });
       target.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
+      return;
     }
   }
+  restoreFocus(place);
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -805,41 +1079,64 @@ function jumpTo(id) {
   target.focus({ preventScroll: true });
 }
 
-function openForm(id, yearOnly = false) {
+/** Open the win form: for a new win, or to edit one. `need` is "date" when Today asked for a date. */
+function openForm(id, yearOnly = false, need = "") {
+  const p = pacificParts(nowDate());
   const win = state.wins.find((w) => w.id === id);
-  ui.form = { id: win ? win.id : "new", yearOnly: win ? !win.date && Boolean(win.year) : yearOnly };
+  // A win that is no longer in the list (removed in another tab) has nothing to edit.
+  if (id !== "new" && !win) return;
+  // A win remembered by a year that has not ended needs its date, so its form opens on the date.
+  ui.form = { id: win ? win.id : "new", yearOnly: win ? !win.date && Boolean(win.year) && !isUndated(win, p.ymd) : yearOnly };
   ui.winsNote = "";
-  renderWins(pacificParts(nowDate()));
+  renderWins(p);
   const form = $("winform");
   if (!form) return;
   form.scrollIntoView({ block: "center", behavior: reducedMotion() ? "auto" : "smooth" });
-  const field = win && !hasValue(win) ? form.elements.value : form.elements.prize;
+  const field = need === "date" && win
+    ? (ui.form.yearOnly ? form.elements.year : form.elements.date)
+    : win && !hasValue(win) ? form.elements.value : form.elements.prize;
   field.focus({ preventScroll: true });
 }
 
 // ---- events --------------------------------------------------------------
 
+const copyTimers = new WeakMap();
+
 document.addEventListener("click", async (event) => {
-  const target = event.target.closest("[data-jump],[data-copy],[data-edit],[data-remove],[data-add],[data-add-year],[data-cancel],[data-copy-list],[data-export],[data-import]");
+  const target = event.target.closest("[data-jump],[data-copy],[data-hold],[data-send],[data-edit],[data-remove],[data-add],[data-add-year],[data-cancel],[data-copy-list],[data-export],[data-import]");
   if (!target) return;
   const p = pacificParts(nowDate());
   const data = target.dataset;
+  // What another tab saved comes in first, so this tap acts on the list as it really is.
+  if (takeIn()) renderAll(true);
 
   if (data.jump !== undefined) {
     // Scroll without touching the address, so a link she was given keeps working if she
     // adds the desk to her Home Screen afterwards.
     event.preventDefault();
     jumpTo(data.jump);
+  } else if (data.hold !== undefined) {
+    // Nothing is awaited before this, so the file is handed over inside her tap.
+    ui.holdFor = `${data.hold}:${data.until}`;
+    showHoldNote(offerHold(data.hold, data.until));
+  } else if (data.send !== undefined) {
+    // With a share sheet her tap is handed to it. Without one the link's own email opens.
+    if (sendToComputer()) event.preventDefault();
   } else if (data.copy !== undefined) {
+    // The button's own words are kept on it, so a second tap while it says "Copied" cannot
+    // mistake that for its label and leave it there.
+    if (data.label === undefined) data.label = target.textContent;
     const ok = await copyText(data.copy);
-    const label = target.textContent;
-    target.textContent = ok ? "Copied" : "Press and hold the number to copy";
-    say(ok ? `Copied ${data.copy}` : "Copy is not available here. Press and hold the number instead.");
-    setTimeout(() => {
-      if (target.isConnected) target.textContent = label;
-    }, 2200);
+    const what = data.copyWhat || "number";
+    target.textContent = ok ? "Copied" : `Press and hold the ${what} to copy`;
+    say(ok ? `Copied ${data.copy}` : `Copy is not available here. Press and hold the ${what} instead.`);
+    clearTimeout(copyTimers.get(target));
+    copyTimers.set(target, setTimeout(() => {
+      if (data.label !== undefined) target.textContent = data.label;
+      delete data.label;
+    }, 2200));
   } else if (data.edit !== undefined) {
-    openForm(data.edit);
+    openForm(data.edit, false, data.need);
   } else if (data.add !== undefined) {
     openForm("new", false);
   } else if (data.addYear !== undefined) {
@@ -858,7 +1155,9 @@ document.addEventListener("click", async (event) => {
       ui.armed = null;
       ui.winsNote = gone ? `Removed ${gone.prize}.` : "";
       ui.focusAfter = "wins-note";
-      save();
+      // Removed from a list that is not being saved, there is nothing more to say. Removed
+      // in an old copy of the desk, the win is still in the saved list, and she should know.
+      if (!save() && gone && store.newer) ui.winsNote += notKept();
       renderAll(true);
       say(ui.winsNote);
     } else {
@@ -885,10 +1184,13 @@ document.addEventListener("click", async (event) => {
 document.addEventListener("change", async (event) => {
   const target = event.target;
   if (target.matches("[data-check]")) {
+    const synced = takeIn();
     state.checks[target.dataset.check] = target.checked;
     save();
-    renderToday(pacificParts(nowDate()));
-  } else if (target.name === "yearOnly") {
+    // After taking in another tab's list the whole page is drawn again, this tick included.
+    if (synced) renderAll(true);
+    else renderToday(pacificParts(nowDate()));
+  } else if (target.name === "yearOnly" && ui.form) {
     const form = target.form;
     ui.form.yearOnly = target.checked;
     form.querySelector("[data-date-field]").hidden = target.checked;
@@ -896,13 +1198,28 @@ document.addEventListener("change", async (event) => {
     (target.checked ? form.elements.year : form.elements.date).focus();
   } else if (target.id === "import-file" && target.files && target.files[0]) {
     try {
-      const result = importWins(state, await target.files[0].text());
-      ui.winsNote = `Brought in ${plural(result.added, "win")}.${result.skipped ? ` ${plural(result.skipped, "win")} already here or unreadable.` : ""}`;
-      save();
+      const text = await target.files[0].text();
+      // Nothing is awaited between taking in another tab's list and saving this one.
+      takeIn();
+      const result = importWins(state, text);
+      const said = [];
+      if (result.added || !result.updated) said.push(`Brought in ${plural(result.added, "win")}.`);
+      if (result.updated) said.push(`Updated ${plural(result.updated, "win")} from the file.`);
+      if (result.skipped) said.push(`${plural(result.skipped, "win")} already here or unreadable.`);
+      ui.winsNote = said.join(" ");
+      if (!save() && (result.added || result.updated)) ui.winsNote += notKept();
     } catch (error) {
       ui.winsNote = "That file is not a Contest Desk backup. Pick the file you saved with Export.";
     }
     target.value = "";
+    if (ui.form) {
+      // A form she has open is left alone; the note beside it still says what happened.
+      const note = $("wins-note");
+      if (note) note.textContent = ui.winsNote;
+    } else {
+      // The note is above the list, so that is where she is taken to read what happened.
+      ui.focusAfter = "wins-note";
+    }
     renderAll(true);
     say(ui.winsNote);
   }
@@ -911,7 +1228,11 @@ document.addEventListener("change", async (event) => {
 // Saving a win happens here, on this phone. Nothing is submitted anywhere.
 document.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (event.target.id === "winform") submitWin(event.target);
+  if (event.target.id !== "winform") return;
+  // If the win in this form was removed in another tab, the form closes and says so.
+  if (takeIn()) renderAll(true);
+  if (ui.form) submitWin(event.target);
+  else say(ui.winsNote);
 });
 
 // On the phone keyboard, Return moves to the next field. Only the last field saves.
@@ -927,29 +1248,154 @@ document.addEventListener("keydown", (event) => {
 
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState !== "visible") return;
-  renderAll();
+  // Coming back to the desk: anything saved in another tab meanwhile is shown at once.
+  draw(takeIn());
   if (Date.now() - lastFetch > REFRESH_AFTER_MS) loadBoard();
 });
 
+// Another tab saved something while this one was open. Show it now, so the two never differ.
+window.addEventListener("storage", (event) => {
+  if (event.key !== null && event.key !== KEY) return;
+  if (takeIn()) draw(true);
+});
+
+// A page brought back from the browser's back-forward cache missed everything in between.
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && takeIn()) draw(true);
+});
+
 window.addEventListener("online", () => loadBoard());
+
+// ---- alerts: where this copy of the desk keeps its calendar ------------------
+
+/** Setup's Get alerts link and the plain address under it, from the page's own address. */
+function renderAlerts() {
+  const feed = feedAddresses(location.href);
+  const link = $("alerts-link");
+  if (link) link.href = feed.webcal;
+  const address = $("alerts-address");
+  if (address) address.textContent = feed.plain;
+  const copy = $("alerts-copy");
+  if (copy) copy.dataset.copy = feed.plain;
+}
+
+// ---- the desk's own address, for opening it on a computer --------------------
+//
+// The address is worked out from the page's own, so a copy on another host gives its own.
+// It is the folder the desk lives in and nothing more: never the part after #, which can
+// carry starter wins, and never a query. Sending it is something she does herself, through
+// her phone's share sheet or an email she addresses and sends. Nothing leaves this page.
+
+/** { url: "https://host/contest-desk/", shown: "host/contest-desk" } for wherever this page is. */
+function deskAddress(href) {
+  const url = new URL("./", href);
+  url.search = "";
+  url.hash = "";
+  return { url: url.href, shown: `${url.host}${url.pathname}`.replace(/\/$/, "") };
+}
+
+/** An email to nobody in particular, with the address in it. She fills in who it goes to. */
+const mailLink = (url) => `mailto:?subject=${encodeURIComponent("Contest Desk")}&body=${encodeURIComponent(url)}`;
+
+function renderComputer() {
+  const desk = deskAddress(location.href);
+  const address = $("computer-address");
+  if (address) address.textContent = desk.shown;
+  const copy = $("computer-copy");
+  if (copy) copy.dataset.copy = desk.url;
+  const send = $("computer-send");
+  if (send) send.href = mailLink(desk.url);
+  // Where the button opens the share sheet, the email is offered beside it as well, so
+  // there is always a way that does not depend on the sheet. Where there is no share
+  // sheet the button is already the email, and a second copy of it would only be noise.
+  const mail = $("computer-mail");
+  if (mail) mail.href = mailLink(desk.url);
+  const line = $("computer-mail-line");
+  if (line) line.hidden = typeof navigator.share !== "function";
+}
+
+/**
+ * "Send it to my computer". Returns true when the share sheet took it, so the link's own
+ * email is not opened as well. This runs inside her tap, with nothing awaited first.
+ */
+function sendToComputer() {
+  const desk = deskAddress(location.href);
+  const note = $("computer-note");
+  const tell = (text) => {
+    if (note) note.textContent = text;
+  };
+  const byHand = `type ${desk.shown} into the computer's browser`;
+  if (!ui.shareFailed && typeof navigator.share === "function") {
+    try {
+      navigator.share({ title: "Contest Desk", url: desk.url }).then(() => tell(""), (error) => {
+        // Closing the share sheet is not an error, and needs no words.
+        if (error && error.name === "AbortError") return;
+        ui.shareFailed = true;
+        tell(`That did not go through. Tap Email it to myself instead, or ${byHand}.`);
+      });
+      tell("");
+      return true;
+    } catch (error) {
+      ui.shareFailed = true;
+    }
+  }
+  // No share sheet here: the link itself opens an email to send to herself.
+  tell(`An email with the link in it should open. Address it to yourself and send it. If nothing opened, ${byHand}.`);
+  return false;
+}
+
+// ---- asking the browser to keep her list ---------------------------------------
+//
+// A browser may clear what a site has saved when the device runs short of room. This asks
+// it, once, not to. It is only a request: WebKit decides by itself (a Home Screen copy is
+// one of the things it counts in favour), nothing is sent anywhere, and whatever the answer
+// is the desk works the same. Firefox is the one browser that would put a question to her
+// first, so it is not asked.
+
+function keepStorage() {
+  try {
+    const storage = window.navigator.storage;
+    if (!storage || typeof storage.persist !== "function") return;
+    if (/Firefox\//.test(userAgent())) return;
+    const asked = storage.persist();
+    if (asked && typeof asked.catch === "function") asked.catch(() => {});
+  } catch (error) {
+    // Not offered here. Nothing depends on it.
+  }
+}
 
 // ---- start ---------------------------------------------------------------
 
 function start() {
   // A link from the printed card can carry her first wins in its fragment.
-  const gifted = readGift(location.hash);
-  if (gifted.length && acceptGift(state, gifted)) save();
+  const offered = readStarter(location.hash);
+  if (offered.length && acceptStarter(state, offered)) save();
 
-  renderAll(true);
+  renderAlerts();
+  renderComputer();
+  if (!draw(true) && board !== FALLBACK_BOARD) {
+    // The saved board cannot be drawn. Let it go and start from the built-in one, so the
+    // station's number and her wins are on the page while a fresh board is fetched.
+    board = FALLBACK_BOARD;
+    boardSource = "loading";
+    state.board = null;
+    draw(true);
+  }
   loadBoard();
   setInterval(() => {
-    renderAll();
-    tickCountdown();
+    // One bad second must not stop the clock for good.
+    try {
+      renderAll();
+      tickCountdown();
+    } catch (error) {
+      // The next tick tries again.
+    }
   }, 1000);
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
   }
+  keepStorage();
 }
 
 start();

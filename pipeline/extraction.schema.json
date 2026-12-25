@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "One contest, as read from a station's page and its official rules",
+  "description": "Every fact is an object with the value, one to four short verbatim quotes that state it, and which text the quotes are from. A fact the text does not state is null (or left out of a list).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["station", "slug", "title", "prize", "value", "methods", "steps", "fine", "opens", "closes", "windows"],
+  "properties": {
+    "station": { "enum": ["now", "knci", "mix"] },
+    "slug": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "title": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/shortText" }] },
+    "prize": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/text" }] },
+    "value": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/dollars" }] },
+    "methods": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/methods" }] },
+    "steps": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/text" } },
+    "fine": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/text" } },
+    "opens": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
+    "closes": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
+    "windows": { "type": "array", "maxItems": 4, "items": { "$ref": "#/$defs/window" } }
+  },
+  "$defs": {
+    "quotes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+    },
+    "from": { "enum": ["page", "rules"] },
+    "shortText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "string", "minLength": 1, "maxLength": 280 },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "dollars": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "integer", "minimum": 1, "maximum": 10000000 },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "methods": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "enum": ["online", "text", "call"] } },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "date": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "days": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "array", "minItems": 1, "maxItems": 7, "items": { "type": "integer", "minimum": 0, "maximum": 6 } },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "times": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "array", "minItems": 1, "maxItems": 12, "items": { "type": "integer", "minimum": 0, "maximum": 1439 } },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "minute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "integer", "minimum": 0, "maximum": 1439 },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "phone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "type": "string", "minLength": 7, "maxLength": 24 },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "action": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "quotes", "from"],
+      "properties": {
+        "value": { "enum": ["call", "text"] },
+        "quotes": { "$ref": "#/$defs/quotes" },
+        "from": { "$ref": "#/$defs/from" }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action", "days", "times", "start", "end", "from", "to", "phones"],
+      "properties": {
+        "action": { "$ref": "#/$defs/action" },
+        "days": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/days" }] },
+        "times": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/times" }] },
+        "start": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/minute" }] },
+        "end": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/minute" }] },
+        "from": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
+        "to": { "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/date" }] },
+        "phones": { "type": "array", "maxItems": 3, "items": { "$ref": "#/$defs/phone" } }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Contest Desk
 
-A personal desk for following radio contests, made by Tanner as a Christmas gift for Mom. It is a small static site she opens from her iPhone's Home Screen. It shows what is on today, what is coming up, the numbers to call, and the prizes she has won.
+A personal desk for following radio contests. It is a small static site opened from an iPhone's Home Screen, and it works in a computer's browser too. It shows what is on today, what is coming up, the numbers to call, and the prizes won so far.
 
 **The promise it keeps: it helps her, and it never enters for her.** The desk can open her dialer or a blank message addressed to a station, and it can copy a number. She dials, types and sends everything herself. No code here calls, texts or submits a form to a station.
 
@@ -19,16 +19,20 @@ tests/               unit tests, and browser tests in tests/e2e/
 scripts/             local helpers: preview server, screenshots, icons, the card, the privacy check
 .github/workflows/   pages.yml tests and deploys the site
 CONTRACT.md          the shape of board.json, the storage on her phone, and the page's ids
-card/                the printable card (private, git-ignored, only on Tanner's computer)
+calendar/            builds site/calendar.ics, the alert feed, from site/board.json
+pipeline/            the daily update: fetch, check, build site/board.json
+data/                what the daily update keeps between runs
+print/               the printable card (generated, git-ignored)
+card/                private notes for the privacy check (git-ignored)
 ```
 
 `CONTRACT.md` is the reference for the data shape and the hard rules. Read it before changing `board.json`, the storage, or anything the HTML, CSS and JavaScript share.
 
-**Not built yet:** the daily update pipeline and the calendar alert feed. There is no `pipeline/` folder, no `refresh.yml` workflow and no `site/calendar.ics` in this repository. Until they exist, `site/board.json` is updated by hand, as described below.
+`site/board.json` and `site/calendar.ics` are generated. Do not edit them by hand: see "The daily update" below.
 
 ## Working on it
 
-You need Node 24, the version the deploy uses. Run `npm install` once; it is only needed for the browser tests, the screenshots, the icons and the card. The unit tests need nothing installed.
+You need Node 24, the version the deploy uses. Run `npm install` once.
 
 | To do this | Run |
 | --- | --- |
@@ -45,15 +49,13 @@ The first time you use Playwright on a computer, run `npx playwright install chr
 
 ### The card
 
-`npm run card` writes `card/card.pdf` (one US Letter page, print at actual size), `card/card.html` and `card/card-preview.png`. The card carries a QR code that opens the desk. The script reads the code back from the finished picture and stops if it does not match.
+`npm run card` writes `print/contest-desk-card.pdf` (one US Letter page, print at actual size) and a preview picture beside it. The card carries the desk's address and a QR code that opens it. The script reads the code back from the finished picture and stops if it does not match.
 
-To use your own words on the card, put them in `card/line.txt` and run `npm run card` again. Line breaks in that file are kept.
-
-Everything in `card/` stays on Tanner's computer. It is git-ignored and must stay that way.
+The printed address and code keep working for as long as three things stay true: the account name, the repository name, and the repository being public with Pages on. Never rename the repository or the account, never make it private, and never add a custom domain or a link shortener.
 
 ## How it is published
 
-Pushing to `main` runs `.github/workflows/pages.yml` when anything in `site/`, `tests/`, `package.json` or the workflow itself has changed. The workflow runs `npm test`, and only if the tests pass does it publish the `site/` folder to GitHub Pages. A change is usually live within a minute or two.
+Pushing to `main` runs `.github/workflows/pages.yml` when anything it publishes or tests has changed. The workflow runs `npm test`, and only if the tests pass does it publish the `site/` folder to GitHub Pages. A change is usually live within a minute or two.
 
 ```
 git push                        # deploys if site/, tests/ or package.json changed
@@ -67,19 +69,34 @@ One-time setup for a new copy of the repository: Pages has to be told to deploy 
 gh api -X POST repos/ProvokedComet224/contest-desk/pages -f build_type=workflow
 ```
 
-## Updating the board by hand
+## The daily update
 
-Until the daily pipeline exists, `site/board.json` is the single file to edit when a contest starts, changes or ends.
+`.github/workflows/refresh.yml` runs once a day and can be run by hand with `gh workflow run refresh.yml`. It reads the three stations' public contest lists, works out what is new or changed, checks every fact against the station's own words, builds `site/board.json` and `site/calendar.ics`, runs the tests, commits, and publishes. If any check fails, nothing is published and the desk keeps the last good board.
 
-1. Open the station's contest page or its official rules, and read the fact there. Do not work from memory.
-2. Edit `site/board.json`. The shape is in `CONTRACT.md`.
-3. **Every fact needs a station source.** Each contest has a `sources` list. For each field you set or change, add or update an entry with the `https` address of the station page or rules document it came from, and a short word-for-word quote when there is one.
-4. **Never guess.** If the station does not state a detail, set it to `null`. The desk then shows "Details on the station's page" and links there. A window whose times are not confirmed gets `"confirmed": false`, and the desk will not count down to it.
-5. Show a phone number only if it is in the verified list in `CONTRACT.md` or appears word for word on the station's page.
-6. **Set `checked` to the time you checked**, in Pacific time, for example `"2026-12-27T09:30:00-08:00"`. Do this every time you check, even if nothing changed. The desk shows this time on every screen and warns "This board may be out of date" once it is more than 3 days old.
-7. Run `npm test`, then run the privacy check below, then commit and push.
+| To do this | Run |
+| --- | --- |
+| The whole update, without the extraction step | `npm run pipeline` |
+| One stage | `npm run pipeline -- fetch`, `diff`, `validate` or `build` |
+| Rebuild the alert feed after the board changes | `npm run calendar` |
 
-She gets the new board the next time she opens the desk with a connection. If she is offline, the desk shows the last board it saved.
+What it keeps in `data/`:
+
+- `overlay.json`: the hand-kept part. Stable contest ids, the phone table, the pinned entries and the sentences shown when a window is live. Edit this by hand.
+- `contests/`: one checked record per contest, with the source link and a short quote for each fact.
+- `pending.json`, `last-run.json`, `needs-review.md`: written by each run. `needs-review.md` is also the body of the single issue "Contest desk: needs review".
+- `raw/`: the stations' text as fetched. It is git-ignored and never published.
+
+Rules that hold everywhere:
+
+1. **Every fact needs a station source.** A contest record carries the `https` address of the station page or rules document a fact came from, and a short word-for-word quote.
+2. **Never guess.** A detail the station does not state is `null`, and the desk shows "Details on the station's page". A window whose times are not confirmed has `"confirmed": false`, and the desk never counts down to it.
+3. A phone number is shown only if it is in the verified list in `CONTRACT.md` or appears word for word on the station's page.
+4. To fix a contest by hand, edit its record in `data/contests/`, then run `npm run pipeline -- build`, `npm run calendar` and `npm test`.
+5. The update only ever sends plain read requests to the three stations, at most one a second.
+
+The extraction step in `refresh.yml` needs a repository secret, named in that file. Without it the update still refreshes titles, links and status. The secret lasts one year: renew it each December.
+
+The desk picks up a new board the next time it is opened with a connection. Offline, it shows the last board it saved.
 
 ## Privacy
 
@@ -90,7 +107,7 @@ This repository and the site are public. These must never be committed, in code,
 - a personal phone number or email address
 - anything she has won, or the value of a prize she has won
 
-Use "Mom" and first names only. Her wins live in her phone's browser storage and nowhere else. The desk has no account, no server and no analytics, and it never sends her wins anywhere.
+Use no names. Her wins live in her phone's browser storage and nowhere else. The desk has no account, no server and no analytics, and it never sends her wins anywhere.
 
 Two things in the project folder are private and git-ignored: `card/` and `contest-desk-brief.md`. Do not remove them from `.gitignore`, and do not copy anything from them into a tracked file.
 
@@ -106,8 +123,6 @@ Station names are written as plain text. No station logos, artwork or brand colo
 
 ## If the daily update stops
 
-This applies once the daily pipeline exists as a scheduled workflow (planned as `.github/workflows/refresh.yml`). It is not built yet.
-
 GitHub turns off scheduled workflows in a public repository after 60 days with no activity in the repository. Nothing is deleted, the schedule simply stops running, and the desk will start to say "This board may be out of date". GitHub sends an email shortly before it happens.
 
 To turn it back on, either:
@@ -121,7 +136,7 @@ To turn it back on, either:
   gh workflow run refresh.yml       # run it once now, if it allows manual runs
   ```
 
-Any commit pushed to the repository resets the 60 days.
+The update commits every day it runs, which keeps the schedule alive. Once GitHub has turned a schedule off, a push does not turn it back on: use Enable workflow.
 
 If the workflow is enabled and the board is still old, look at its latest run in the Actions tab. A failed run says which step broke. The desk keeps showing the last good board in the meantime.
 

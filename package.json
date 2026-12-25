@@ -2,7 +2,7 @@
   "name": "contest-desk",
   "private": true,
   "type": "module",
-  "description": "A personal desk for following radio contests. A gift.",
+  "description": "A personal desk for following radio contests.",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
     "test:tz": "TZ=Asia/Tokyo node --test tests/*.test.mjs && TZ=America/New_York node --test tests/*.test.mjs",
@@ -11,7 +11,9 @@
     "shots": "node scripts/shots.mjs",
     "card": "node scripts/make-card.mjs",
     "icons": "node scripts/make-icons.mjs",
-    "flower": "node scripts/moonflower.mjs"
+    "flower": "node scripts/moonflower.mjs",
+    "pipeline": "node pipeline/run.mjs",
+    "calendar": "node calendar/build.mjs"
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
@@ -19,5 +21,8 @@
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
     "qrcode": "^1.5.4"
+  },
+  "dependencies": {
+    "unpdf": "^3.1.0"
   }
 }
