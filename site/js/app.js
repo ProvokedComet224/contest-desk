@@ -1017,6 +1017,8 @@ function winRow(win, p) {
         ? ""
         // Past the longest wait there is, the value changes nothing, and is not asked for.
         : waitOver(win, p.ymd) ? '<p class="win-wait">No value needed. Its wait is over.</p>' : '<p class="win-flag">Add the value when you know it.</p>';
+  // Where the row says no value is needed, the value column does not say "yet".
+  const noValue = flag.includes("No value needed") ? "No value" : "No value yet";
   // After the station's name and a comma, "Sometime in 2019" reads on in lower case.
   const when = winWhen(win, p);
   const whenInline = win.date ? when : when.charAt(0).toLowerCase() + when.slice(1);
@@ -1028,7 +1030,7 @@ function winRow(win, p) {
         ${flag}
         ${winWait(win, p)}
       </div>
-      <p class="win-value${hasValue(win) ? "" : " win-value-none"}">${hasValue(win) ? esc(money(win.value)) : "No value yet"}</p>
+      <p class="win-value${hasValue(win) ? "" : " win-value-none"}">${hasValue(win) ? esc(money(win.value)) : noValue}</p>
       <div class="win-actions"${ui.form ? " hidden" : ""}>
         <button type="button" class="link" data-edit="${esc(win.id)}" aria-label="Edit ${esc(win.prize)}">Edit</button>
         <button type="button" class="link${armed ? " link-armed" : ""}" data-remove="${esc(win.id)}" aria-label="${armed ? "Tap again to remove" : "Remove"} ${esc(win.prize)}">${armed ? "Tap again to remove" : "Remove"}</button>
@@ -1217,7 +1219,7 @@ async function exportFile(p) {
     const file = new File([text], name, { type: "application/json" });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: "Contest Desk wins" });
-      return "Your list is ready to save. Choose Save to Files to keep it.";
+      return "Your list is ready to save. Scroll down the list and choose Save to Files to keep it.";
     }
   } catch (error) {
     if (error && error.name === "AbortError") return "";
@@ -1446,9 +1448,10 @@ document.addEventListener("change", async (event) => {
       const result = importWins(state, text, pacificParts(nowDate()).ymd);
       if (result.added || result.updated) ui.lost = false;
       const said = [];
-      if (result.added || !result.updated) said.push(`Brought in ${plural(result.added, "win")}.`);
+      if (result.added) said.push(`Brought in ${plural(result.added, "win")}.`);
       if (result.updated) said.push(`Updated ${plural(result.updated, "win")} from the file.`);
-      if (result.skipped) said.push(`${plural(result.skipped, "win")} already here or unreadable.`);
+      if (!result.added && !result.updated) said.push("Nothing new to bring in.");
+      if (result.skipped) said.push(`${plural(result.skipped, "win")} ${result.skipped === 1 ? "was" : "were"} already here or could not be read.`);
       note = said.join(" ");
       if (!save() && (result.added || result.updated)) note += notKept();
     } catch (error) {

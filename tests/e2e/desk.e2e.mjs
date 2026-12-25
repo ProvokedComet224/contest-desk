@@ -1300,7 +1300,8 @@ for (const engine of ENGINES) {
         assert.match(rows[1], /Mix 96/);
         assert.match(rows[2], /Movie passes/);
         assert.match(rows[2], /2019/);
-        assert.match(rows[2], /No value yet/i);
+        assert.doesNotMatch(rows[2], /No value yet/i);
+        assert.equal(squash(await page.locator('#wins-body [id^="win-"]').nth(2).locator(".win-value").textContent()), "No value", "and its value column does not say yet");
         assert.match(rows[2], /No value needed\. Its wait is over\./, "a win too old to hold her is not asked for its value");
         assert.equal(await page.locator('#wins-body [id^="win-"]').nth(2).locator(".win-flag").count(), 0);
 
@@ -1501,6 +1502,7 @@ for (const engine of ENGINES) {
 
         await page.locator("#import-file").setInputFiles(file);
         await page.waitForFunction(() => /already here/i.test(document.getElementById("backup-note").textContent));
+        assert.equal(await text(page, "#backup-note"), "Nothing new to bring in. 3 wins were already here or could not be read.");
         assert.equal(await winRows(page).count(), 3, "importing the same file again adds nothing");
         assert.equal((await stored(page)).wins.length, 3);
 
@@ -2237,6 +2239,7 @@ for (const engine of ENGINES) {
         assert.match(words, /Subscribe is Apple's word for adding a calendar\. It costs nothing\./);
         assert.match(words, /When it is on, the iPhone drops every alert\./);
         assert.match(words, /Event Alerts/);
+        assert.match(words, /One time only: check that the alerts will reach you\. Open Calendar, tap Calendars at the bottom, then the small i in a circle beside Contest Desk\./);
         assert.match(words, /Do this on your iPhone\./);
         assert.match(words, /paste it, and tap Subscribe\./, "the by-hand way ends with the tap that finishes it");
         assert.match(words, /Tap Unsubscribe, then Unsubscribe again\./);
@@ -3741,7 +3744,8 @@ for (const engine of ENGINES) {
         const steps = await fold.locator("ol > li").evaluateAll((items) => items.map((li) => li.textContent.replace(/\s+/g, " ").trim()));
         assert.equal(steps.length, 5);
         assert.equal(steps[0], "Open this page in Safari, the blue compass. You are probably there already.");
-        assert.equal(steps[1], "Tap the Share button, a square with an arrow pointing up. It is usually at the bottom of the screen. If you do not see it, tap the three dots, then Share.");
+        assert.equal(steps[1], "Tap the Share button, a square with an arrow pointing up. It is usually at the bottom of the screen. If you do not see it, tap the three dots, then Share. If the bar at the bottom has shrunk, tap it once and the buttons come back.");
+        assert.match(squash(await fold.textContent()), /Tap Add\. If you already added wins in Safari, tap Save a copy there first\. Then open the desk from its icon and tap Bring back a copy\. From then on, open the desk from its icon\./, "what to do with wins already added in Safari, straight after the steps");
         assert.equal(steps[2], "Scroll down the list and tap Add to Home Screen. If it is not in the list, tap Edit Actions at the bottom and add it.");
         assert.equal(steps[3], "If you see Open as Web App, leave it switched on.");
         assert.equal(steps[4], "Tap Add.");
