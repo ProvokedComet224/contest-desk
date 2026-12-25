@@ -1695,9 +1695,12 @@ section {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--s-6);
-  /* When the three wrap to two rows, a thumb's width between one row's boxes and the next. */
-  row-gap: max(var(--s-2), 8px);
+  /* When the three wrap to two rows, the rows stay one group: the least room that still keeps
+     one row's tap boxes clear of the next, and twice that under the group, so the last link
+     belongs to the links above it and not to the line below. */
+  row-gap: 8px;
   margin-top: var(--s-2);
+  padding-bottom: 8px;
 }
 /* What the last tap did. It is empty until then, and takes no room. */
 .backup-note {
