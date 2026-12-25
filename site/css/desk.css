@@ -639,10 +639,14 @@ section {
   margin-top: var(--s-5);
   color: var(--ink-2);
 }
+/* The notes under a live window are one ruled list: the same room above and below each. */
 .status-aside {
   margin-top: var(--s-5);
-  padding-top: var(--s-5);
+  padding-top: var(--s-3);
   border-top: 1px solid var(--rule);
+}
+.status-aside .cash-hold {
+  margin-top: var(--s-3);
 }
 .rule {
   height: 1px;
@@ -1152,6 +1156,13 @@ section {
 .fold-body > ol + p,
 .fold-body > table + p {
   margin-top: var(--s-3);
+}
+/* Long prose and steps in a fold wrap plainly, every line to the full measure. The page's
+   usual wrapping evens out a paragraph's last lines, which in a long paragraph reads as
+   a block set narrower than the rest. */
+.fold-body p,
+.fold-body li {
+  text-wrap: wrap;
 }
 /* A list of steps and a filled button each stand clear of the prose around them. */
 .fold-body > .steps + p {
