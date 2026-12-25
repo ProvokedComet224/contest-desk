@@ -27,6 +27,8 @@ export const TIERS = [
 ];
 
 const LONGEST_WAIT_MONTHS = 12;
+/** The shortest wait any prize starts, in days: the first line of the table. */
+export const SHORTEST_WAIT_DAYS = Math.min(...TIERS.filter((tier) => tier.days).map((tier) => tier.days));
 export const CASH_WINDOW_DAYS = 60;
 export const CASH_LIMIT = 600;
 export const TAX_FORM_THRESHOLD = 600;
@@ -172,10 +174,24 @@ export function cashRule(wins, today) {
 }
 
 /**
+ * True for a win whose longest possible wait is already over: a dated win more than twelve
+ * months old, or one remembered by a year that ended more than twelve months ago. Its value
+ * can no longer change when she is clear, so the page stops asking for it.
+ */
+export function waitOver(win, today) {
+  const day = winDay(win, today);
+  return Boolean(day) && waitEnd(day, LONGEST_WAIT_MONTHS) <= today;
+}
+
+/**
  * Both rules at once, for Today's headline.
- *   headline  "hold" when a prize wait holds her, "cash-hold" when no prize wait does but
- *             the cash contest's rule does, otherwise "needs-value" or "clear"
+ *   headline  "hold" when a prize wait holds her, "hold-at-least" when the only thing known
+ *             is that a win with no value yet is inside the shortest wait, "cash-hold" when
+ *             no prize wait holds her but the cash contest's rule does, otherwise
+ *             "needs-value" or "clear"
  *   until     the later of the two hold dates, or null when neither rule holds her
+ *   atLeast   for "hold-at-least": the day the shortest wait ends, counted from the newest
+ *             win that has a date and no value. She is on hold until then whatever it was worth.
  *   prizes    what eligibility() says
  *   cash      what cashRule() says when it holds her, otherwise null
  * Pass `withCash` false when the board has no cash contest, and its rule is left out.
@@ -185,9 +201,18 @@ export function standing(wins, today, withCash = true) {
   const rule = withCash ? cashRule(wins, today) : null;
   const cash = rule && rule.state === "hold" ? rule : null;
   const dates = [prizes.state === "hold" ? prizes.until : null, cash ? cash.until : null].filter(Boolean).sort();
+  // A win with a date and no value: every wait in the table is at least the shortest one.
+  let atLeast = null;
+  if (prizes.state === "needs-value" && !prizes.undated.length) {
+    for (const win of prizes.unknown) {
+      const least = addDays(winDay(win, today), SHORTEST_WAIT_DAYS);
+      if (least > today && (!atLeast || least > atLeast)) atLeast = least;
+    }
+  }
   return {
-    headline: prizes.state === "clear" && cash ? "cash-hold" : prizes.state,
+    headline: atLeast ? "hold-at-least" : prizes.state === "clear" && cash ? "cash-hold" : prizes.state,
     until: dates.length ? dates[dates.length - 1] : null,
+    atLeast,
     prizes,
     cash,
   };

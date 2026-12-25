@@ -88,7 +88,11 @@ export function readWin(fields, today) {
     if (date > today.ymd) return { error: "That date is still ahead. Pick today or earlier.", focus: "date" };
     if (date < `${FIRST_YEAR}-01-01`) return { error: `That date is too far back. Pick a date in ${FIRST_YEAR} or later.`, focus: "date" };
   }
-  const valueText = String(fields.value || "").replace(/[$,\s]/g, "");
+  const typed = String(fields.value || "").replace(/[$\s]/g, "");
+  // A comma is read only as the mark between thousands: "1,080.50". Typed any other way
+  // ("1.200,50") the figure could be a thousand times out, so it is asked for again.
+  if (typed.includes(",") && !/^\d{1,3}(?:,\d{3})+(?:\.\d*)?$/.test(typed)) return { error: "Enter the value as a number, like 120, or leave it blank.", focus: "value" };
+  const valueText = typed.replace(/,/g, "");
   let value = null;
   if (valueText !== "") {
     // Plain digits with at most one decimal point. Nothing else is read as a number.
@@ -212,7 +216,11 @@ export function createStore(storage) {
       // A win this desk cannot read (one with no prize) is left out of what it writes, so
       // the text is kept aside as it was before the first write.
       const had = Array.isArray(stored) ? stored.length : Array.isArray(stored?.wins) ? stored.wins.length : 0;
-      if (state.wins.length < had) keepAside(storage, text);
+      if (state.wins.length < had) {
+        keepAside(storage, text);
+        // Not one win in it could be read: that is a list this desk could not read at all.
+        if (!state.wins.length) damaged = true;
+      }
       // Prove we can write, so a full or blocked store is noticed now and not on her first win.
       write();
     }
@@ -290,6 +298,25 @@ export function createStore(storage) {
 
 // ---- backup --------------------------------------------------------------
 
+/** Does this win from a file carry a date or year the win form would refuse? */
+function badDate(raw, today) {
+  if (!raw || typeof raw !== "object") return false;
+  const date = raw.date;
+  if (date !== null && date !== undefined && date !== "") {
+    if (!isYmd(date)) return true;
+    if (date < `${FIRST_YEAR}-01-01`) return true;
+    if (today && date > today) return true;
+    return false;
+  }
+  const year = raw.year;
+  if (year !== null && year !== undefined && year !== "") {
+    const number = Number(year);
+    if (!Number.isInteger(number) || number < FIRST_YEAR) return true;
+    if (today && number > Number(today.slice(0, 4))) return true;
+  }
+  return false;
+}
+
 /**
  * The backup file's text. With { starters: true } it also lists the starter links already offered
  * on this phone, so a starter win she removed does not come back on a new one.
@@ -303,8 +330,10 @@ export function exportWins(state, stamp, { starters = false } = {}) {
 /**
  * Merge wins from a backup file's text. Returns { added, skipped, updated } or throws on
  * unreadable text. `updated` counts wins already on this phone that the file's copy replaced.
+ * A win the form would refuse for its date (a day that does not exist, one before 1950, or
+ * one after `today`) is skipped, and so is a second win with an id the file has used already.
  */
-export function importWins(state, text) {
+export function importWins(state, text, today = null) {
   const data = JSON.parse(text);
   const incoming = Array.isArray(data) ? data : Array.isArray(data?.wins) ? data.wins : null;
   if (!incoming) throw new Error("no wins in file");
@@ -320,9 +349,12 @@ export function importWins(state, text) {
   let skipped = 0;
   let updated = 0;
   const rest = [];
+  const seen = new Set();
   for (const raw of incoming) {
-    const win = cleanWin(raw);
-    if (!win) {
+    const win = badDate(raw, today) ? null : cleanWin(raw);
+    const twice = Boolean(win) && typeof raw.id === "string" && raw.id !== "" && seen.has(raw.id);
+    if (win && !twice && typeof raw.id === "string" && raw.id !== "") seen.add(raw.id);
+    if (!win || twice) {
       skipped += 1;
     } else if (ids.has(win.id)) {
       const index = state.wins.findIndex((have) => have.id === win.id);
@@ -370,6 +402,7 @@ export function importWins(state, text) {
 // if she removes it.
 
 const STARTER = /[#&]starter=([A-Za-z0-9_-]+)/;
+export const STARTER_MOST = 50;
 
 export function readStarter(hash) {
   const match = STARTER.exec(hash || "");
@@ -379,7 +412,9 @@ export function readStarter(hash) {
     const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
     const data = JSON.parse(new TextDecoder().decode(bytes));
     if (!Array.isArray(data?.w)) return [];
+    // A link is a handful of wins. Anything past the first fifty is not taken.
     return data.w
+      .slice(0, STARTER_MOST)
       .map((row, index) => {
         if (!Array.isArray(row)) return null;
         const [prize, station, date, value] = row;

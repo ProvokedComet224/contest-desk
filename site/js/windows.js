@@ -94,6 +94,11 @@ export function cleanBoard(raw) {
     if (win) windows.push(win);
     else skipped += 1;
   }
+  // For the three stations the desk knows, the number it dials is the verified one, whatever
+  // the board holds: a missing, malformed or different number never reaches a Call button.
+  for (const [id, sure] of Object.entries(FALLBACK_PHONES)) {
+    phones[id] = { ...sure, ...(phones[id] || {}), tel: sure.tel, show: sure.show };
+  }
   return {
     ...raw,
     checked: typeof raw.checked === "string" ? raw.checked : null,

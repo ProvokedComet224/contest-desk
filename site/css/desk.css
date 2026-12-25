@@ -264,7 +264,6 @@ li:focus {
 }
 /* A whole date is longer, and its full stop is inside it. It moves to the next line whole,
    and breaks inside only when it is wider than the column. */
-.status-until .nb,
 .next-when .nb,
 .todo .nb {
   display: inline-block;
@@ -527,16 +526,23 @@ section {
   font-size: min(11.6vw, 3.5rem);
   line-height: 1;
 }
-/* "On hold" stays large. The date it lasts until is set as a second, quieter line,
-   and the date itself is never split. */
+/* "On hold" stays large. The date it lasts until is set as a second, quieter line in the
+   room beside the flower. It is sized so the longest plain date ("until September 30, 2027.")
+   sits on one line there. "Until at least" and a date is longer, and sets as two even lines:
+   the words, then the date. */
 .status-until {
-  display: block;
-  margin-top: 0.22em;
-  font-size: 0.42em;
+  display: flow-root;
+  margin-top: 0.26em;
+  font-size: 0.36em;
   font-style: italic;
   font-weight: 380;
   line-height: 1.12;
   letter-spacing: -0.005em;
+  text-wrap: balance;
+}
+.status-until .nb {
+  display: inline;
+  white-space: normal;
 }
 /* The note is one even measure beside the flower. When large text leaves no room for that,
    it drops below the flower and takes the full width. */
@@ -571,6 +577,13 @@ section {
   letter-spacing: -0.01em;
   text-wrap: balance;
 }
+/* Which stations it is on: one quiet line between the name and the date. */
+.next-where {
+  margin-top: var(--s-2);
+  font-size: var(--f-small);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
 .next-when {
   margin-top: var(--s-2);
 }
@@ -579,6 +592,8 @@ section {
   flex-wrap: wrap;
   align-items: baseline;
   column-gap: min(var(--s-5), 4.6vw);
+  /* At large text the groups take two rows. They start at the left margin, a little apart. */
+  row-gap: min(var(--s-2), 2vw);
   margin-top: var(--s-3);
 }
 .count {
@@ -697,8 +712,10 @@ section {
    each station is one button the width of the column that names it in the largest words
    the button holds. Under it, one quiet line: the number to read, and at the far end the
    link that copies it, beside the number and never above the next button. */
+/* Where the screen has room, the Copy link's box stands well clear of the next station's
+   Call button, so a slip does not dial the wrong station. */
 .live-calls {
-  gap: max(var(--s-3), 12px);
+  gap: 15px;
 }
 .live-call {
   display: grid;
@@ -706,6 +723,10 @@ section {
 }
 .live-call-btn {
   min-height: max(56px, min(3.5rem, 15vw));
+}
+/* The dial card's own Call button names its station too, in the same words at the same size. */
+.live-call-btn,
+.phone-big .btn:first-child {
   padding: 0.25rem min(0.875rem, 3.6vw);
   /* Set to the column, so the longest station name stays on one line. When her text is
      larger than that, the name is never smaller than the page's words, and takes two lines. */
@@ -1674,6 +1695,8 @@ section {
   display: flex;
   flex-wrap: wrap;
   column-gap: var(--s-6);
+  /* When the three wrap to two rows, a thumb's width between one row's boxes and the next. */
+  row-gap: max(var(--s-2), 8px);
   margin-top: var(--s-2);
 }
 /* What the last tap did. It is empty until then, and takes no room. */
@@ -1959,6 +1982,11 @@ section {
   }
   .today[data-state="needs-value"]:not(.is-live) .status {
     font-size: 5.6rem;
+  }
+  /* On a spread there is room beside the flower for the date at its full size. */
+  .status-until {
+    margin-top: 0.22em;
+    font-size: 0.42em;
   }
   .status-note {
     max-width: 28rem;

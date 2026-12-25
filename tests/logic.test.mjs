@@ -9,9 +9,9 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { addDays, addMonths, daysBetween, dowOf, greeting, keepRuns, pacificInstant, pacificParts, previewMoment, sayTime, splitSpan } from "../site/js/time.js";
-import { cashRule, clearDate, eligibility, isUndated, standing, tierFor, waitEnd, winDay, yearTotal } from "../site/js/rules.js";
+import { SHORTEST_WAIT_DAYS, cashRule, clearDate, eligibility, isUndated, standing, tierFor, waitEnd, waitOver, winDay, yearTotal } from "../site/js/rules.js";
 import { FALLBACK_PHONES, agenda, cleanBoard, contestStatus, liveNow, nextUp, onAirThrough, sayDays, sayTimes, spansOn } from "../site/js/windows.js";
-import { KEPT_KEY, KEY, acceptStarter, cleanWin, createStore, importWins, exportWins, migrate, readStarter, readWin } from "../site/js/store.js";
+import { KEPT_KEY, KEY, STARTER_MOST, acceptStarter, cleanWin, createStore, importWins, exportWins, migrate, readStarter, readWin } from "../site/js/store.js";
 import { isStationPath, parseTerms, safePath, scanText } from "../scripts/privacy-check.mjs";
 import { DATA, NOT_SAVED, PLACEHOLDER, checkShell, listFiles, readShell, shellVersion, stamp } from "../scripts/stamp-sw.mjs";
 
@@ -241,7 +241,7 @@ test("Today's headline: a prize wait first, then the cash rule alone, and never 
   assert.ok(mixed.cash.until < mixed.prizes.until || mixed.until === mixed.cash.until);
   assert.equal(mixed.until, [mixed.prizes.until, mixed.cash.until].sort()[1]);
   // A win that still needs a value keeps the headline asking for it, cash hold or not.
-  const asking = standing([...six, win("2026-12-22", null, "now", { id: "open" })], today);
+  const asking = standing([...six, win("2026-11-22", null, "now", { id: "open" })], today);
   assert.equal(asking.headline, "needs-value");
   assert.equal(asking.until, asking.cash.until);
   // Another station's prizes count toward neither rule.
@@ -799,6 +799,15 @@ test("unreadable stored data is kept aside before a new list is started, and nev
   assert.equal(stuck.save(), false);
   assert.equal(full.data[KEY], "{not json");
 
+  // A list in which not one win can be read is a list that could not be read: kept, and said.
+  for (const text of ["[1,2]", '{"v":1,"wins":[7,null]}']) {
+    const none = fakeStorage({ [KEY]: text });
+    const made = createStore(none);
+    assert.equal(made.damaged, true, text);
+    assert.equal(none.data[KEPT_KEY], text, text);
+    assert.equal(made.persistent, true, text);
+  }
+
   // A list that reads, but holds a win this desk has to leave out, is kept aside too, quietly.
   const text = JSON.stringify({ v: 1, wins: [{ id: "a", prize: "Tickets", station: "now", date: "2026-05-02", value: 50 }, { id: "b", prize: 7 }] });
   const part = fakeStorage({ [KEY]: text });
@@ -1080,13 +1089,133 @@ test("an id that appears twice in one file does not make two rows that act as on
     { id: "a", prize: "Two", station: "now", date: "2026-02-01" },
   ] });
   const state = migrate(null);
-  assert.deepEqual(importWins(state, file), { added: 2, skipped: 0, updated: 0 });
-  assert.deepEqual(state.wins.map((w) => w.prize), ["One", "Two"]);
-  assert.equal(new Set(state.wins.map((w) => w.id)).size, 2, "each win has its own id");
+  // One id is one win. The second is left out and counted, so the note can say so.
+  assert.deepEqual(importWins(state, file), { added: 1, skipped: 1, updated: 0 });
+  assert.deepEqual(state.wins.map((w) => w.prize), ["One"]);
   assert.equal(state.wins[0].id, "a");
   // Bringing the same file in again adds nothing.
   assert.deepEqual(importWins(state, file), { added: 0, skipped: 2, updated: 0 });
-  assert.equal(state.wins.length, 2);
+  assert.equal(state.wins.length, 1);
+});
+
+test("a copy brought back is held to the form's rules for dates", () => {
+  const today = "2026-12-24";
+  const file = JSON.stringify({ wins: [
+    { id: "ok", prize: "Fine", station: "now", date: "2026-12-24", value: 50 },
+    { id: "ahead", prize: "Tomorrow", station: "now", date: "2026-12-25", value: 50 },
+    { id: "old", prize: "Too old", station: "now", date: "1949-12-31", value: 50 },
+    { id: "never", prize: "No such day", station: "now", date: "2026-02-30", value: 50 },
+    { id: "words", prize: "Not a date", station: "now", date: "last spring", value: 50 },
+    { id: "year-ahead", prize: "Next year", station: "now", year: 2027 },
+    { id: "year-old", prize: "Long ago", station: "now", year: 1900 },
+    { id: "year-ok", prize: "By year", station: "now", year: 2019 },
+    { id: "undated", prize: "No date at all", station: "now", date: null },
+    { id: "huge", prize: "Too much", station: "now", date: "2026-06-01", value: -5 },
+  ] });
+  const state = migrate(null);
+  assert.deepEqual(importWins(state, file, today), { added: 4, skipped: 6, updated: 0 });
+  assert.deepEqual(state.wins.map((w) => w.id), ["ok", "year-ok", "undated", "huge"]);
+  assert.equal(state.wins.find((w) => w.id === "huge").value, null, "a value the form would refuse is still left as no value");
+  assert.equal(eligibility(state.wins.filter((w) => w.id === "ok"), today).state, "hold");
+  // Without a day to measure against, only the dates that are wrong on any day are refused.
+  const loose = migrate(null);
+  assert.deepEqual(importWins(loose, file), { added: 6, skipped: 4, updated: 0 });
+});
+
+test("a value with a comma is read only when the comma marks thousands", () => {
+  const today = { ymd: "2026-12-24", y: 2026 };
+  const read = (value) => readWin({ prize: "Concert tickets", station: "now", yearOnly: false, date: "2026-11-02", year: "", value }, today);
+  assert.equal(read("1,080.50").win.value, 1080.5);
+  assert.equal(read("$1,000").win.value, 1000);
+  assert.equal(read("1,000,000").win.value, 1000000);
+  assert.equal(read("12,345").win.value, 12345);
+  for (const value of ["1.200,50", "1,5", "120,50", "1,0800", "1,", ",500", "1,,000", "12,34,567"]) {
+    const result = read(value);
+    assert.equal(result.focus, "value", value);
+    assert.equal(result.error, "Enter the value as a number, like 120, or leave it blank.", value);
+  }
+});
+
+test("a starter link gives at most fifty wins", () => {
+  const rows = Array.from({ length: 2500 }, (_, i) => [`Prize ${i}`, "now", "2026-12-18"]);
+  const wins = readStarter(starterLink(rows));
+  assert.equal(STARTER_MOST, 50);
+  assert.equal(wins.length, 50);
+  assert.equal(wins[49].prize, "Prize 49");
+  const state = migrate(null);
+  assert.equal(acceptStarter(state, wins), 50);
+  assert.equal(state.wins.length, 50);
+});
+
+test("a win with a date and no value: on hold for at least the shortest wait, then asked for its value", () => {
+  assert.equal(SHORTEST_WAIT_DAYS, 30, "the first line of the table");
+  const open = [win("2026-11-25", null)];
+  // 29 days on: still inside the shortest wait there is.
+  const day29 = standing(open, "2026-12-24");
+  assert.equal(day29.headline, "hold-at-least");
+  assert.equal(day29.atLeast, "2026-12-25");
+  assert.equal(day29.until, null, "no exact date is claimed");
+  assert.equal(day29.prizes.state, "needs-value");
+  // 30 days on: a 30-day wait would be over today, so nothing is known any more.
+  assert.deepEqual({ headline: standing(open, "2026-12-25").headline, atLeast: standing(open, "2026-12-25").atLeast }, { headline: "needs-value", atLeast: null });
+  assert.deepEqual({ headline: standing(open, "2026-12-26").headline, atLeast: standing(open, "2026-12-26").atLeast }, { headline: "needs-value", atLeast: null });
+  // The newest such win sets the date.
+  assert.equal(standing([win("2026-12-01", null), win("2026-12-20", null, "mix", { id: "b" })], "2026-12-24").atLeast, "2027-01-19");
+  // A win the desk cannot place in time comes first: it still asks for the date.
+  assert.equal(standing([win("2026-12-20", null), { id: "u", prize: "Tickets", station: "now", date: null, year: null, value: 80 }], "2026-12-24").headline, "needs-value");
+  // A known wait is the headline when there is one, and another station's prize starts none.
+  assert.equal(standing([win("2026-12-20", null), win("2026-12-10", 250, "now", { id: "k" })], "2026-12-24").headline, "hold");
+  assert.equal(standing([win("2026-12-20", null, "other")], "2026-12-24").headline, "clear");
+});
+
+test("a win whose longest possible wait is over needs no value", () => {
+  const today = "2026-12-24";
+  assert.equal(waitOver(win("2025-12-24", null), today), true, "twelve months to the day");
+  assert.equal(waitOver(win("2025-12-25", null), today), false);
+  assert.equal(waitOver(win("2026-12-01", null), today), false);
+  assert.equal(waitOver(win("2024-02-29", null), "2025-02-28"), false, "a leap day's twelve months end on March 1");
+  assert.equal(waitOver(win("2024-02-29", null), "2025-03-01"), true);
+  const byYear = (year) => ({ id: `y${year}`, prize: "Tickets", station: "now", date: null, year, value: null });
+  assert.equal(waitOver(byYear(2019), today), true);
+  assert.equal(waitOver(byYear(2025), today), false, "it could have been last December");
+  assert.equal(waitOver(byYear(2025), "2026-12-31"), true);
+  assert.equal(waitOver(byYear(2026), today), false, "a year that has not ended cannot be placed");
+  assert.equal(waitOver({ id: "n", prize: "Tickets", station: "now", date: null, year: null, value: null }, today), false);
+  // It agrees with the rules: such a win never keeps the answer open.
+  for (const w of [win("2025-12-24", null), byYear(2019)]) assert.equal(eligibility([w], today).state, "clear");
+  for (const w of [win("2025-12-25", null), byYear(2025)]) assert.equal(eligibility([w], today).state, "needs-value");
+});
+
+test("for the three stations the desk knows, the number it dials is always the verified one", () => {
+  const tels = (b) => Object.fromEntries(Object.entries(cleanBoard(b).phones).map(([id, phone]) => [id, phone.tel]));
+  const sure = { now: "+19168661005", knci: "+18008501051", mix: "+19169999696" };
+  assert.deepEqual(tels(board), sure);
+  const spoil = (change) => {
+    const raw = structuredClone(board);
+    change(raw);
+    return raw;
+  };
+  for (const [why, change] of [
+    ["a different number", (b) => { b.phones.now.tel = "+19005551234"; b.phones.now.show = "(900) 555-1234"; }],
+    ["a number that is not one", (b) => { b.phones.knci.tel = "call us"; }],
+    ["a number with a body", (b) => { b.phones.mix.tel = "+19169999696?body=WIN"; }],
+    ["no number", (b) => { delete b.phones.mix.tel; }],
+    ["a station that is null", (b) => { b.phones.knci = null; }],
+    ["a station left out", (b) => { delete b.phones.now; }],
+    ["no stations at all", (b) => { b.phones = {}; }],
+  ]) {
+    const clean = cleanBoard(spoil(change));
+    assert.deepEqual(Object.fromEntries(Object.entries(clean.phones).map(([id, phone]) => [id, phone.tel])), sure, why);
+    for (const [id, phone] of Object.entries(clean.phones)) assert.equal(phone.show, FALLBACK_PHONES[id].show, `${why}: the number shown is the number dialled`);
+    for (const id of Object.keys(sure)) assert.equal(clean.phones[id].name, FALLBACK_PHONES[id].name, why);
+  }
+  // What the board says about a station besides its number is kept.
+  assert.equal(cleanBoard(spoil((b) => { b.phones.now.use = "Studio line"; })).phones.now.use, "Studio line");
+  // A station the desk does not know is taken as the board gives it, or left out when it cannot be read.
+  const extra = cleanBoard(spoil((b) => { b.phones.other = { name: "Another", tel: "+19165550000" }; b.phones.bad = null; }));
+  assert.equal(extra.phones.other.tel, "+19165550000");
+  assert.equal("bad" in extra.phones, false);
+  assert.equal(extra.skipped, 1);
 });
 
 // ---- the privacy check's matching ----------------------------------------------
@@ -1151,7 +1280,7 @@ test("something that is not a board at all is refused", () => {
   for (const bad of [null, undefined, "board", 7, [], {}, { phones: {}, contests: [] }, { phones: [], contests: [], windows: [] }, { phones: {}, contests: {}, windows: [] }]) {
     assert.equal(cleanBoard(bad), null, JSON.stringify(bad));
   }
-  assert.deepEqual(cleanBoard({ phones: {}, contests: [], windows: [] }), { phones: {}, contests: [], windows: [], checked: null, stale: [], skipped: 0 });
+  assert.deepEqual(cleanBoard({ phones: {}, contests: [], windows: [] }), { phones: FALLBACK_PHONES, contests: [], windows: [], checked: null, stale: [], skipped: 0 });
 });
 
 test("a board entry the page could trip over is left out, and never guessed at", () => {
@@ -1174,8 +1303,8 @@ test("a board entry the page could trip over is left out, and never guessed at",
     ["a first day that is not a date", (b) => { calls(b).from = "January"; }, "windows"],
     ["a last day that cannot exist", (b) => { calls(b).to = "2027-02-30"; }, "windows"],
     ["a range with no end", (b) => { const w = calls(b); delete w.times; w.start = 480; }, "windows"],
-    ["a phone that is null", (b) => { b.phones.mix = null; }, "phones"],
-    ["a phone with no number", (b) => { delete b.phones.mix.tel; }, "phones"],
+    ["a phone that is null", (b) => { b.phones.extra = null; }, "phones"],
+    ["a phone with no number", (b) => { b.phones.extra = { name: "Another station" }; }, "phones"],
   ];
   for (const [why, change, list] of dropped) {
     const raw = good();

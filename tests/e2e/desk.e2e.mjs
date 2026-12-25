@@ -632,7 +632,7 @@ for (const engine of ENGINES) {
         const today = await text(page, "#today-body");
         assert.match(today, /The desk cannot tell what is on right now\. The station numbers below are still right\./);
         assert.doesNotMatch(today, /Nothing with a confirmed time/);
-        assert.doesNotMatch(await text(page, "#coming-body"), /No on-air time the desk is sure of|Nothing with a confirmed time/);
+        assert.doesNotMatch(await text(page, "#coming-body"), /Nothing confirmed on the air|Nothing with a confirmed time/);
         assert.match(await text(page, "#notices"), /The station numbers below are still right\./);
         assert.deepEqual(await page.$$eval('#dial-body a[href^="tel:"]', (links) => links.map((a) => a.getAttribute("href"))), NUMBERS.map((number) => `tel:${number}`), "the dial card carries all three stations");
         const dial = await text(page, "#dial-body");
@@ -655,7 +655,15 @@ for (const engine of ENGINES) {
         await page.waitForTimeout(300);
         const early = await text(page, "#notices");
         const drawnEarly = await page.locator('#board-body [id^="c-"]').count();
+        const earlyToday = await text(page, "#today-body");
+        const earlyComing = await text(page, "#coming-body");
+        const earlyDial = await page.$$eval('#dial-body a[href^="tel:"]', (links) => links.map((a) => a.getAttribute("href")));
         await boardDrawn(page);
+        // Until the first board arrives the desk says it is loading, not what is or is not on, and all three numbers are there.
+        assert.match(earlyToday, /Loading the contests\./, `while loading, Today says: "${earlyToday}"`);
+        assert.doesNotMatch(`${earlyToday} ${earlyComing}`, /Nothing with a confirmed time|Nothing confirmed on the air/);
+        assert.deepEqual(earlyDial, NUMBERS.map((number) => `tel:${number}`), "all three numbers while loading");
+        assert.doesNotMatch(await text(page, "#today-body"), /Loading the contests/, "and once the board arrives it says what it knows");
         assert.equal(drawnEarly, 0, "the board had not arrived yet when the notices were read");
         assert.doesNotMatch(early, /could not load/i, `while board.json is still on its way the page says: "${early}"`);
         assert.doesNotMatch(early, /out of date/i, `while board.json is still on its way the page says: "${early}"`);
@@ -1028,14 +1036,18 @@ for (const engine of ENGINES) {
       const b = await open(browser, { at: QUIET, stored: "{not json" });
       try {
         assert.deepEqual(b.log.page, []);
-        assert.equal(await headline(b.page), "Clear to win.");
+        assert.equal(await headline(b.page), "The desk cannot tell right now.", "a list that was lost may have held a wait");
+        assert.equal(await b.page.locator("#today").getAttribute("data-state"), "needs-value");
+        assert.match(await text(b.page, "#today-body .status-note"), /^Your saved list could not be read, so the desk does not know your waits\. Bring back a copy, or add your wins again\./);
+        assert.doesNotMatch(await text(b.page, "#today-body"), /Clear to win|nothing is making you wait/);
         assert.equal(await b.page.evaluate(() => window.localStorage.getItem("contest-desk-kept")), "{not json", "the damaged text is kept aside exactly as it was");
         const notices = await text(b.page, "#notices");
         assert.match(notices, /Your saved list could not be read\. A copy of it was kept on this phone/, "and the page says so");
         assert.equal(notices.match(/could not be read/g).length, 1, "once");
         assert.doesNotMatch(notices, /not saving|!/i);
-        await addWin(b.page, { prize: "Movie passes", date: "2026-12-20", value: "30" });
+        await addWin(b.page, { prize: "Movie passes", date: "2026-10-20", value: "30" });
         assert.equal((await stored(b.page)).wins.length, 1, "a win added afterwards is saved");
+        assert.equal(await headline(b.page), "Clear to win.", "once she has added a win the desk answers from her list again");
         assert.equal(await b.page.evaluate(() => window.localStorage.getItem("contest-desk-kept")), "{not json", "and saving never touches the kept copy");
         await b.page.reload();
         await boardDrawn(b.page);
@@ -1044,6 +1056,16 @@ for (const engine of ENGINES) {
         assert.deepEqual(b.log.page, []);
       } finally {
         await b.context.close();
+      }
+      // The right kind of thing with nothing readable in it is said too, and kept the same way.
+      const c = await open(browser, { at: QUIET, stored: "[1,2]" });
+      try {
+        assert.match(await text(c.page, "#notices"), /Your saved list could not be read\./);
+        assert.equal(await headline(c.page), "The desk cannot tell right now.");
+        assert.equal(await c.page.evaluate(() => window.localStorage.getItem("contest-desk-kept")), "[1,2]");
+        assert.deepEqual(c.log.page, []);
+      } finally {
+        await c.context.close();
       }
     });
 
@@ -1061,8 +1083,12 @@ for (const engine of ENGINES) {
       const needs = await open(browser, { at: QUIET, stored: stateWith([win("w-1", "Concert tickets", "now", "2026-12-10", null)]) });
       try {
         const { page } = needs;
-        assert.equal(await headline(page), "Add a prize value.");
-        assert.equal(await page.locator("#today").getAttribute("data-state"), "needs-value");
+        // Fourteen days on, with no value: the shortest wait there is has not run out, and that much is known.
+        assert.equal(await headline(page), "On hold until at least January 9, 2027.");
+        assert.equal(await page.locator("#today").getAttribute("data-state"), "hold");
+        assert.equal(squash(await page.locator("#today-head .status-until").textContent()), "until at least January 9, 2027.");
+        assert.match(await text(page, "#today-body .status-note"), /^Add the prize value and the desk can give you the exact date\./);
+        assert.equal(await page.locator("#today-body [data-hold]").count(), 0, "a day that is only a floor is not offered for her calendar");
         const button = page.locator("#today-body [data-edit]");
         assert.equal(squash(await button.textContent()), "Add the value");
         await button.click();
@@ -1084,6 +1110,7 @@ for (const engine of ENGINES) {
         await submitForm(page);
         await page.waitForSelector("#winform", { state: "detached" });
         assert.equal(await headline(page), "On hold until March 10, 2027.", "Dec 10, 2026 plus 90 days");
+        assert.match(await text(page, "#today-body .status-note"), /may shorten a wait\. If you hear your name, call anyway\.$/, "with a name call coming up, the hold note ends by saying to call anyway");
         assert.deepEqual(await page.$$eval("#today-body .status-note .nb", (runs) => runs.map((run) => run.textContent)), ["90-day"], "the wait is kept on one line");
         assert.match(await text(page, "#today-body"), /\b76 days to go\b/, "days remaining, counted from Dec 24");
         assert.equal(await page.locator("#today").getAttribute("data-state"), "hold");
@@ -1133,7 +1160,7 @@ for (const engine of ENGINES) {
         assert.equal(squash(await only.page.locator("#today-head .status-until").textContent()), "until Wednesday, December 30.", "the date is set the way the prize wait's is");
         const today = await text(only.page, "#today-body");
         assert.doesNotMatch(today, /Clear to win|Nothing in your wins list is holding you back/);
-        assert.equal(today.match(/You have logged \$600 from these three stations in the last 60 days, and the rule draws its line at \$600\./g).length, 1, "why, said once");
+        assert.equal(today.match(/You have logged \$600 from these three stations in the last 60 days, and the cash contest is closed to anyone at \$600 or more\./g).length, 1, "why, said once");
         assert.doesNotMatch(today, /Cash contest: on hold/, "the line under it is not a second copy");
         assert.equal(await only.page.locator('#today-body [data-hold="cash"][data-until="2026-12-30"]').count(), 1, "the day is still offered for her calendar");
         assert.match(await text(only.page, "#c-cash"), /Cash contest: on hold until Wednesday, December 30/, "the board card still says it");
@@ -1160,7 +1187,19 @@ for (const engine of ENGINES) {
         assert.equal(await page.evaluate(() => document.activeElement?.name), "prize", "focus goes to the field that is wrong");
         const marked = () => page.$$eval("#winform [aria-invalid]", (fields) => fields.map((field) => `${field.name}:${field.getAttribute("aria-invalid")}:${field.getAttribute("aria-describedby")}`));
         assert.deepEqual(await marked(), ["prize:true:form-error"], "and that field is marked, and tied to the words that say why");
-        const errorAfter = () => page.evaluate(() => document.getElementById("form-error").previousElementSibling?.querySelector("input, select")?.name);
+        const errorAfter = () => page.evaluate(() => {
+          const before = document.getElementById("form-error").previousElementSibling;
+          return before?.matches("input, select") ? `${before.name} itself` : before?.querySelector("input, select")?.name;
+        });
+        // The field at fault and its words are brought into view, whatever the browser does on focus.
+        const faultInView = async (name) => {
+          await page.waitForFunction((field) => {
+            const box = document.querySelector(`#winform [name="${field}"]`).getBoundingClientRect();
+            const words = document.getElementById("form-error").getBoundingClientRect();
+            return box.top >= 0 && words.bottom <= window.innerHeight && words.height > 0;
+          }, name, { timeout: 4000 });
+        };
+        await faultInView("prize");
         assert.equal(await errorAfter(), "prize", "the words sit right under the field they are about");
         assert.equal(await page.locator("#winform").getAttribute("aria-labelledby"), "winform-head", "the form has a name");
         assert.deepEqual(await page.$$eval('#winform [aria-required="true"]', (fields) => fields.map((field) => field.name)), ["prize", "date"]);
@@ -1188,8 +1227,15 @@ for (const engine of ENGINES) {
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /number/i, "negative value");
         assert.deepEqual(await marked(), ["value:true:form-error value-hint"], "only the field at fault is marked, and it keeps its help");
-        assert.equal(await errorAfter(), "value");
+        assert.equal(await errorAfter(), "value itself", "for the value the words come straight after the field, before its help");
+        assert.equal(await page.evaluate(() => document.getElementById("form-error").nextElementSibling?.id), "value-hint");
         assert.equal(await page.locator("#form-error").count(), 1, "there is one error line, and it moves");
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await submitForm(page);
+        await faultInView("value");
+        await fillForm(page, { value: "1.200,50" });
+        await submitForm(page);
+        assert.match(await text(page, "#form-error"), /number/i, "a comma that is not between thousands is not guessed at");
         await fillForm(page, { value: "99999999999999999999999" });
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /\$1,000,000 or less/, "a value past a million dollars is refused");
@@ -1255,6 +1301,8 @@ for (const engine of ENGINES) {
         assert.match(rows[2], /Movie passes/);
         assert.match(rows[2], /2019/);
         assert.match(rows[2], /No value yet/i);
+        assert.match(rows[2], /No value needed\. Its wait is over\./, "a win too old to hold her is not asked for its value");
+        assert.equal(await page.locator('#wins-body [id^="win-"]').nth(2).locator(".win-flag").count(), 0);
 
         // Editing the year-only win opens on the year, and it can be given a real date instead.
         const byYear = page.locator('#wins-body [id^="win-"]').filter({ hasText: "Movie passes" });
@@ -1281,8 +1329,8 @@ for (const engine of ENGINES) {
         // On January 1 the total starts again, and last year's stays in sight until this year has one.
         const lastYear = [win("y-1", "Concert tickets", "now", "2026-03-02", 80), win("y-2", "Movie passes", "mix", "2026-06-15", 20), win("y-3", "Dinner for two", "knci", "2026-09-01", 15), win("y-4", "Fair tickets", "other", "2026-07-04", 500)];
         for (const [wins, empty] of [
-          [lastYear, "Nothing is logged for 2027 yet."],
-          [[...lastYear, win("y-5", "Raffle basket", "other", "2027-01-01", 60)], "Nothing from these three stations is logged for 2027 yet."],
+          [lastYear, "No wins listed for 2027 yet."],
+          [[...lastYear, win("y-5", "Raffle basket", "other", "2027-01-01", 60)], "No wins from these three stations listed for 2027 yet."],
         ]) {
           const newYear = await open(browser, { at: "2027-01-01T09:00:00-08:00", stored: stateWith(wins) });
           try {
@@ -1375,7 +1423,7 @@ for (const engine of ENGINES) {
           const box = document.getElementById("backup-note").getBoundingClientRect();
           return box.top >= 0 && box.bottom <= window.innerHeight;
         }), true, "and in view");
-        assert.equal(await text(page, ".backup-tip"), "Save a copy after each win. A new phone starts empty.");
+        assert.equal(await text(page, ".backup-tip"), "Save a copy after each win, so a new phone can bring your list back. Copy my list is only for reading.");
         assert.deepEqual(await page.$$eval(".backup-actions button", (buttons) => buttons.map((button) => button.textContent.trim())), ["Copy my list", "Save a copy", "Bring back a copy"]);
         const copied = isChromium ? await page.evaluate(() => navigator.clipboard.readText()) : await page.evaluate(() => window.__copied.at(-1));
         assert.ok(copied, "something reached the clipboard");
@@ -1565,7 +1613,7 @@ for (const engine of ENGINES) {
         assert.equal(now.wins.length, 1);
         assert.equal(now.wins[0].confirm, true);
         assert.equal(now.wins[0].value, null, "no value is invented for it");
-        assert.equal(await headline(page), "Add a prize value.");
+        assert.equal(await headline(page), "On hold until at least January 17, 2027.", "six days on, the shortest wait is still running");
 
         // In-page links never change the address she might add to her Home Screen.
         const address = page.url();
@@ -1589,6 +1637,7 @@ for (const engine of ENGINES) {
         await page.locator("a[data-jump]").first().focus();
         await page.keyboard.press("Enter");
         assert.equal(page.url(), address, "the skip link leaves the address alone too");
+        assert.equal(await page.evaluate(() => document.activeElement.id), "today", "and moves focus to Today, like every other jump link");
 
         // Reload: not duplicated.
         await page.reload();
@@ -1663,7 +1712,7 @@ for (const engine of ENGINES) {
         assert.match(await headline(page), /Names are being read/);
         // A clock time and a phone number are each one run that cannot be split across two lines.
         const until = await page.$$eval("#today-body .live-until .nb", (runs) => runs.map((run) => run.textContent));
-        assert.equal(until.length, 1, "the time the desk shows this until is kept together");
+        assert.equal(until.length, 1, "the time the screen stays up until is kept together");
         assert.match(until[0], /^\d{1,2}(:\d\d)? [AP]M\.$/);
         const inSteps = await page.$$eval("#board-body .steps li .nb", (runs) => runs.map((run) => run.textContent));
         assert.ok(inSteps.includes("(916) 866-1005"), `a number inside a step is kept together; found ${JSON.stringify(inSteps)}`);
@@ -1694,7 +1743,7 @@ for (const engine of ENGINES) {
         assert.deepEqual(blocks, Object.values(STATIONS).map((station) => ({ button: `Call ${station.name}`, number: station.show, copy: `Copy number for ${station.name}`, copies: station.show, words: "Copy number" })));
         assert.equal(await page.locator("#today-body .live-hold").count(), 0, "with nothing holding her there is no hold line");
         const until8 = await text(page, "#today-body .live-until");
-        assert.equal(until8, "The desk shows this until about 8:15 AM. Your time to call starts when your name is read. Call puts the number in your phone. You make the call.");
+        assert.equal(until8, "Your time to call starts when your name is read. This screen stays up until about 8:15 AM. Call gets the number ready on your phone. You make the call yourself.");
         assert.equal(await page.locator('#today-body a[href^="sms:"]').count(), 0, "a call window offers no text link in Today");
         // On a hold, the first thing under the headline says to call anyway. The later date is the one given.
         const standaloneOff = () => Object.defineProperty(navigator, "standalone", { configurable: true, value: false });
@@ -1969,7 +2018,7 @@ for (const engine of ENGINES) {
               dateline: await text(page, "#dateline"),
               countdown: squash(await page.locator("#countdown").textContent()).replace(/\s*\d+\s*sec$/, ""),
               headline: await headline(page),
-              next: await text(page, "#today-body h2 + p + p"),
+              next: await text(page, "#today-body .next-when"),
               live: await page.locator("#today.is-live").count(),
             };
             await page.locator("[data-add]").click();
@@ -2184,7 +2233,8 @@ for (const engine of ENGINES) {
         assert.equal(await link.isVisible(), true);
         const words = await text(page, "#setup details#alerts");
         assert.match(words, /Remove Alarms/, "the guide names Remove Alarms");
-        assert.match(words, /Remove Alarms, if it is listed, should be off\./);
+        assert.match(words, /Remove Alarms should be off, if you see it\./);
+        assert.match(words, /Subscribe is Apple's word for adding a calendar\. It costs nothing\./);
         assert.match(words, /When it is on, the iPhone drops every alert\./);
         assert.match(words, /Event Alerts/);
         assert.match(words, /Do this on your iPhone\./);
@@ -2302,7 +2352,8 @@ for (const engine of ENGINES) {
       const sixSmall = [1, 2, 3, 4, 5, 6].map((n) => win(`s-${n}`, "Movie passes", "now", `2026-11-0${n}`, 100));
       const cases = [
         ["no wins", [], QUIET, "Clear to win.", []],
-        ["a win with no value", [win("w", "Concert tickets", "now", "2026-12-10", null)], QUIET, "Add a prize value.", []],
+        ["a win with no value, inside the shortest wait", [win("w", "Concert tickets", "now", "2026-12-10", null)], QUIET, "On hold until at least January 9, 2027.", []],
+        ["a win with no value, past the shortest wait", [win("w", "Concert tickets", "now", "2026-11-10", null)], QUIET, "Add a prize value.", []],
         ["another station's prize", [win("w", "Concert tickets", "other", "2026-12-10", 1000)], QUIET, "Clear to win.", []],
         ["a wait that ended today", [win("w", "Concert tickets", "now", "2026-11-24", 100)], QUIET, "Clear to win.", []],
         ["a prize wait", [win("w", "Concert tickets", "now", "2026-12-10", 250)], QUIET, "On hold until March 10, 2027.",
@@ -3119,6 +3170,31 @@ for (const engine of ENGINES) {
             assert.deepEqual([...new Set(pair.copies)], [show], `${pair.href} is copied as ${show}`);
             assert.ok(pair.around.includes(show), `${pair.href} is shown as ${show}: "${pair.around}"`);
           }
+          if (at === QUIET) {
+            // The dial card's buttons say which station they are for.
+            const buttons = await page.$$eval("#dial-body .phone .actions > *", (found) => found.map((el) => `${el.textContent.trim()} | ${el.getAttribute("aria-label")}`));
+            assert.deepEqual(buttons, ["Call Now 100.5 | Call Now 100.5", "Text | Text Now 100.5", "Copy number | Copy number for Now 100.5"]);
+            assert.equal(await text(page, "#dial-body .callbacks-head"), "Cash contest: the numbers to call");
+            assert.match(await text(page, "#dial-body .callbacks-lead"), /^Names are read starting Tuesday, January 12, 2027\./);
+            assert.equal(await text(page, "#today-body .next-where"), "On Now 100.5, New Country 105.1 and Mix 96", "the stations the window itself lists");
+          }
+        } finally {
+          await context.close();
+        }
+      }
+      // A board whose numbers themselves are wrong, malformed or missing still dials only the verified three.
+      const wrong = structuredClone(FIXTURE);
+      wrong.phones.now.tel = "+19005550100";
+      wrong.phones.knci.tel = "1-800 call now";
+      delete wrong.phones.mix;
+      for (const at of [QUIET, LIVE]) {
+        const { context, page, log } = await open(browser, { at, board: wrong });
+        try {
+          const hrefs = await page.$$eval('a[href^="tel:"], a[href^="sms:"]', (links) => [...new Set(links.map((a) => a.getAttribute("href").replace(/^sms:/, "tel:")))]);
+          assert.deepEqual(hrefs.sort(), NUMBERS.map((number) => `tel:${number}`).sort(), `${at}: the three verified numbers and no other`);
+          assert.doesNotMatch(await text(page, "main"), /555-0100|call now/);
+          if (at === LIVE) assert.equal(await page.locator('#today-body a[href^="tel:"]').count(), 3, "no station loses its Call button");
+          assert.deepEqual(log.page, []);
         } finally {
           await context.close();
         }
@@ -3454,11 +3530,11 @@ for (const engine of ENGINES) {
         assert.match(words, /The desk works on a home computer too\. The computer shows the schedule, the board and the numbers\. Your wins stay on your phone\./);
         assert.deepEqual(await page.$$eval(`${fold} ol > li`, (steps) => steps.map((li) => li.textContent.replace(/\s+/g, " ").trim())), [
           "On your phone, tap Send it to my computer, just below these steps.",
-          "Choose your email and send it to yourself. If a Mac is nearby, AirDrop works too.",
+          "Choose Mail or your email app, type your own address, and send it.",
           "On the computer, open that email and click the link.",
-          "To find it again, keep that email, or bookmark the page (Ctrl+D on Windows, Command+D on a Mac).",
+          "To find it again, keep that email, or bookmark the page: hold Ctrl and press D on Windows, or hold Command and press D on a Mac.",
         ], "her steps, as a numbered list");
-        assert.match(words, /Or type this in the bar at the very top of the browser, all small letters, with no www:/);
+        assert.match(words, /Or type this in the bar at the very top of the browser, all small letters, no spaces, no www:/);
         assert.match(words, /Your wins list lives on your phone\. The computer keeps its own separate list, so add wins on the phone\./, "the honest line");
         assert.doesNotMatch(words, /!/, "no exclamation marks");
         assert.equal(shown, shown.toLowerCase(), "the address really is all small letters");
@@ -3611,9 +3687,9 @@ for (const engine of ENGINES) {
     };
 
     test("24a. an empty list is only called nothing-holding-you-back in the copy that holds her list", async () => {
-      const warm = "No wins on your list yet.";
-      const here = "No wins on this list yet. If you added wins from the Home Screen icon, open the desk from there to see them.";
-      const elsewhere = "No wins are logged on this device. If your list is on your phone, the phone is the one to trust.";
+      const warm = "You have no wins listed, so nothing is making you wait.";
+      const here = "You have no wins listed here, so nothing is making you wait. If you keep your wins under the Home Screen icon, open Contest Desk from there.";
+      const elsewhere = "No wins are listed on this computer. If your list is on your phone, the phone is the one to trust.";
       const cases = [
         ["her iPhone, opened from the Home Screen", {}, true, warm],
         ["her iPhone, in a Safari tab", {}, false, here],
@@ -3629,7 +3705,7 @@ for (const engine of ENGINES) {
           const today = await text(page, "#today-body");
           assert.ok(today.includes(expected), `${where}: Today says "${today.slice(0, 200)}"`);
           for (const other of [warm, here, elsewhere].filter((words) => words !== expected)) assert.ok(!today.includes(other), `${where}: only one of the three`);
-          if (expected !== warm) assert.doesNotMatch(today, /nothing is holding you back/i, `${where}: an empty copy does not answer for her list`);
+          if (expected === elsewhere) assert.doesNotMatch(today, /nothing is (holding you back|making you wait)/i, `${where}: an empty copy on a computer does not answer for her list`);
           assert.doesNotMatch(today, /!/);
           // The moment a win is logged here, this copy has a list of its own and speaks for it.
           await page.locator("[data-add]").click();
@@ -3664,7 +3740,8 @@ for (const engine of ENGINES) {
         await fold.locator("summary").click();
         const steps = await fold.locator("ol > li").evaluateAll((items) => items.map((li) => li.textContent.replace(/\s+/g, " ").trim()));
         assert.equal(steps.length, 5);
-        assert.equal(steps[1], "Tap the Share button, a square with an arrow pointing up. If you do not see it, tap the three dots, then Share.");
+        assert.equal(steps[0], "Open this page in Safari, the blue compass. You are probably there already.");
+        assert.equal(steps[1], "Tap the Share button, a square with an arrow pointing up. It is usually at the bottom of the screen. If you do not see it, tap the three dots, then Share.");
         assert.equal(steps[2], "Scroll down the list and tap Add to Home Screen. If it is not in the list, tap Edit Actions at the bottom and add it.");
         assert.equal(steps[3], "If you see Open as Web App, leave it switched on.");
         assert.equal(steps[4], "Tap Add.");
