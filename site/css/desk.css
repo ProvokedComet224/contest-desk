@@ -678,11 +678,20 @@ section {
   display: block;
   white-space: nowrap;
 }
+/* Two equal buttons to a row. With three actions, Call takes a row of its own, the width
+   of the number above it, and Text and Copy sit under it as a pair. At the very largest
+   text sizes a button too wide for half the column takes a row to itself. */
 .phone .actions {
   margin-top: var(--s-5);
 }
 .phone .btn {
-  flex: 1 1 auto;
+  flex: 1 1 calc(50% - var(--s-3));
+}
+.phone .btn:first-child:nth-last-child(3) {
+  flex-basis: 100%;
+}
+.phone-big .btn:first-child {
+  min-height: max(3.5rem, 56px);
 }
 .phone-plain {
   margin-top: var(--s-3);
@@ -974,15 +983,24 @@ section {
   font-size: var(--f-small);
   color: var(--ink-2);
 }
+/* A ruled list, like the callback lines on the dial card: the name on the left, its
+   station at the right edge on the same baseline. The sentence above is its caption. */
 .names {
+  margin-top: var(--s-3);
+  border-bottom: 1px solid var(--rule);
   font-size: var(--f-small);
   color: var(--ink-2);
 }
 .names li {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  column-gap: 0.4em;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--s-4);
+  border-top: 1px solid var(--rule);
+}
+.names li > :last-child {
+  padding-bottom: var(--s-2);
 }
 .entry-links {
   display: flex;
@@ -1073,6 +1091,16 @@ section {
 .cheat .fold:last-of-type,
 .setup .fold:last-of-type {
   border-bottom: 1px solid var(--rule);
+}
+/* In these two sections the label's own hairline is the list's top line, so the first
+   fold does not draw a second one under it. */
+.cheat .label,
+.setup .label {
+  margin-bottom: var(--s-2);
+}
+.cheat .label + .fold,
+.setup .label + .fold {
+  border-top: 0;
 }
 .fold > summary {
   display: flex;
