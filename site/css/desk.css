@@ -130,6 +130,10 @@
     --rule-strong: #8f7646;
     --accent: var(--brass-lit);
     --on-accent: #1c1613;
+    /* In the evening a filled button is ivory with espresso lettering, on every band, the
+       way Call is on the green band by day. Brass keeps to rules, numerals and the flower. */
+    --fill: var(--parchment);
+    --on-fill: var(--espresso);
     --detail: var(--brass-lit);
     --flower: #b08f55;
     --field-line: #8d8170;
@@ -337,10 +341,10 @@ section {
   justify-content: center;
   min-height: var(--tap);
   padding: 0.5rem min(1.25rem, 5vw);
-  border: 1px solid var(--accent);
+  border: 1px solid var(--fill, var(--accent));
   border-radius: 2px;
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--fill, var(--accent));
+  color: var(--on-fill, var(--on-accent));
   font: inherit;
   font-size: 1rem;
   font-weight: 600;
@@ -979,7 +983,7 @@ section {
 }
 .entry-names,
 .entry-fine {
-  margin-top: var(--s-4);
+  margin-top: var(--s-5);
   font-size: var(--f-small);
   color: var(--ink-2);
 }
@@ -1149,6 +1153,14 @@ section {
 .fold-body > table + p {
   margin-top: var(--s-3);
 }
+/* A list of steps and a filled button each stand clear of the prose around them. */
+.fold-body > .steps + p {
+  margin-top: var(--s-5);
+}
+.fold-body > p:has(> .btn) {
+  margin-top: calc(var(--s-5) + var(--s-1));
+  margin-bottom: var(--s-5);
+}
 
 /* Inside a board entry the fold is quieter: no rule of its own, the sign beside the words. */
 .fold-entry {
@@ -1180,7 +1192,7 @@ section {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-3);
-  margin-block: var(--s-3);
+  margin-block: var(--s-5);
 }
 .steps > li {
   position: relative;
@@ -1210,14 +1222,18 @@ section {
     --rule: #615446;
   }
 }
+/* Set to break by sense: "About 30 Disneyland tickets / and a stack of concert tickets /
+   before this desk". Plain wrapping in a measure just wider than the second line does
+   that at every width; on the narrowest phones the size eases down so the lines still fit. */
 .before p {
+  max-width: 11.9em;
   font-family: var(--serif);
   font-style: italic;
-  font-size: var(--f-4);
+  font-size: min(var(--f-4), 7.5vw);
   font-weight: 380;
   line-height: 1.2;
   letter-spacing: -0.005em;
-  text-wrap: balance;
+  text-wrap: wrap;
 }
 .before footer {
   margin-top: var(--s-3);
@@ -1450,8 +1466,8 @@ section {
   padding-bottom: 0;
 }
 .rule-head {
-  margin-top: var(--s-5);
-  margin-bottom: var(--s-1);
+  margin-top: var(--s-6);
+  margin-bottom: calc(var(--s-1) + 2px);
   font-family: var(--serif);
   font-size: var(--f-2);
   font-weight: 400;
@@ -1614,8 +1630,8 @@ section {
     text-decoration-thickness: 2px;
   }
   .btn:hover {
-    border-color: color-mix(in srgb, var(--accent) 84%, var(--on-accent));
-    background: color-mix(in srgb, var(--accent) 84%, var(--on-accent));
+    border-color: color-mix(in srgb, var(--fill, var(--accent)) 84%, var(--on-fill, var(--on-accent)));
+    background: color-mix(in srgb, var(--fill, var(--accent)) 84%, var(--on-fill, var(--on-accent)));
   }
   .btn-quiet:hover {
     border-color: currentColor;
@@ -1849,7 +1865,7 @@ section {
     border-top: 0;
   }
   .before p {
-    font-size: 2.1rem;
+    font-size: min(2.1rem, 3vw);
   }
   .year-total {
     font-size: 5.5rem;
