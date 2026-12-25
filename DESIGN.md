@@ -58,7 +58,7 @@ When her text is very large, things fall into line instead of squeezing: an agen
 3. One motif, used twice: the moonflower beside the opening headline and its bloom in the footer.
 4. State is said in words and drawn in shape, never colour alone: a filled square is open, half is opening soon, hollow is closed, dashed is unconfirmed, a diamond asks for something.
 5. The board is a list in a catalog. The lead contest is set large, the sister stations small, so no two neighbours look stamped out.
-6. One motion: a slow fade as the page arrives. Nothing pulses, slides or bounces, and a pointer changes weight and tone, never position. Reduced motion turns it off.
+6. Quiet motion, once: the page fades in, the moonflower draws itself as it arrives, and a fold's words fade up when it is opened. Nothing loops, pulses, slides or bounces, and a pointer changes weight and tone, never position. Reduced motion turns all of it off.
 7. Words are written to her: warm, plain, no exclamation marks, no emoji. Station names are plain text; no station's or shop's look is borrowed.
 8. Check every change at 320, 390 and 430 wide, in both themes, and at a larger text size: `npm run shots`. Check the spread at 1024, 1280, 1440 and 1920, in a short window, with a mouse and with the Tab key.
 9. If the scripts never run, the page still says something true: the station number stays in the dial, the rules and setup stay, and a section with nothing in it is left out.

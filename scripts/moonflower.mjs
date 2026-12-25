@@ -116,11 +116,14 @@ export const viewBox = "0 0 244 348";
 
 // The drawing is referenced from the page with <use href="icons/moonflower.svg#flower">,
 // so its lines take the page's colour. Opened on its own, the file shows in brass.
+// In the full flower every line is given a length of 1, so the page can draw each one on
+// from its start with a single dash. The bloom on its own is left plain.
 const line = (d) => `<path vector-effect="non-scaling-stroke" d="${d}"/>`;
+const drawn = (d) => `<path vector-effect="non-scaling-stroke" pathLength="1" d="${d}"/>`;
 const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" stroke="#9A7A3C" stroke-width="1.25">
   <title>Moonflower</title>
   <g id="flower" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    ${[paths.stem, paths.leaf, paths.bud, paths.tendril, paths.rim, paths.star, paths.throat].map(line).join("\n    ")}
+    ${[paths.stem, paths.leaf, paths.bud, paths.tendril, paths.rim, paths.star, paths.throat].map(drawn).join("\n    ")}
   </g>
   <g id="bloom" fill="none" stroke-linecap="round" stroke-linejoin="round">
     ${[paths.rim, paths.star, paths.throat].map(line).join("\n    ")}

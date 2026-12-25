@@ -1556,20 +1556,48 @@ section {
   border-top: 0;
 }
 
-/* ---- motion: one slow arrival, nothing else ------------------------------ */
+/* ---- motion: one slow arrival, and quiet answers --------------------------- */
 
+/* Nothing loops and nothing slides. The page arrives once; the flower draws itself once,
+   each line from its start; a fold's words come up out of the page; a button lets go
+   softly. With reduced motion, none of it happens. */
 @media (prefers-reduced-motion: no-preference) {
   .masthead,
   #today-body {
     animation: arrive 1.2s ease-out both;
   }
   .flower {
-    animation: arrive 2.8s ease-out 0.25s both;
+    animation: arrive 1s ease-out 0.2s both, draw 2.6s cubic-bezier(0.4, 0, 0.2, 1) 0.2s backwards;
+  }
+  .btn {
+    transition: background-color 0.18s ease-out, border-color 0.18s ease-out, opacity 0.18s ease-out;
+  }
+  /* Opening only: closing is immediate, and a fold drawn already open does not fade.
+     A browser without this part of a fold skips both rules. */
+  .fold::details-content {
+    opacity: 0;
+  }
+  .fold[open]::details-content {
+    opacity: 1;
+    transition: opacity 0.32s ease-out;
   }
 }
 @keyframes arrive {
   from {
     opacity: 0;
+  }
+}
+/* Every line in the flower has a length of 1 (see scripts/moonflower.mjs), so one dash
+   of 1, slid back by 1, hides a line, and sliding it home draws the line. When the
+   drawing is done the dash is dropped, so the flower at rest is plain lines. */
+@keyframes draw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
   }
 }
 
