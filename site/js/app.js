@@ -7,8 +7,8 @@ import {
   addDays, daysBetween, greeting, keepRuns, pacificParts, previewMoment, sayDay, sayInstant, sayMonthShort,
   sayShortDay, sayTime, sayWeekdayShort, splitSpan,
 } from "./time.js";
-import { GROUP_STATIONS, cashRule, clearDate, eligibility, hasValue, isUndated, sortWins, tierFor, yearTotal } from "./rules.js";
-import { agenda, cleanBoard, contestStatus, isConfirmed, isRange, liveNow, nextUp, sayDays, sayTimes } from "./windows.js";
+import { GROUP_STATIONS, cashRule, clearDate, hasValue, isUndated, sortWins, standing, tierFor, yearTotal } from "./rules.js";
+import { FALLBACK_PHONES, agenda, cleanBoard, contestStatus, isConfirmed, isRange, liveNow, nextUp, onAirThrough, sayDays, sayTimes } from "./windows.js";
 import { FIRST_YEAR, KEY, acceptStarter, cleanWin, createStore, exportWins, importWins, newId, readStarter, readWin } from "./store.js";
 import { HOLD_TYPE, feedAddresses, holdCalendar, holdFileName } from "./ics.js";
 
@@ -19,7 +19,7 @@ const REFRESH_AFTER_MS = 10 * 60 * 1000;
 const FALLBACK_BOARD = {
   checked: null,
   stale: [],
-  phones: { now: { name: "Now 100.5", tel: "+19168661005", show: "(916) 866-1005", use: "Call and text line", text: true } },
+  phones: FALLBACK_PHONES,
   contests: [],
   windows: [],
   skipped: 0,
@@ -45,10 +45,11 @@ function money(value) {
   }).format(value);
 }
 
-function extLink(url, text, className = "") {
+/** A link to a station's own page. `label` is its full name for a screen reader, when the words alone repeat down the page. */
+function extLink(url, text, className = "", label = "") {
   const href = safeUrl(url);
   if (!href) return "";
-  return `<a class="${className}" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
+  return `<a class="${className}" href="${esc(href)}"${label ? ` aria-label="${esc(label)}"` : ""} target="_blank" rel="noopener noreferrer">${esc(text)}</a>`;
 }
 
 /**
@@ -131,6 +132,10 @@ const ui = {
   focusAfter: null, // id of the element to move focus to after the next draw
   countdownTarget: null,
   shareFailed: false, // the share sheet refused once, so "Send it to my computer" emails instead
+  noticesAfter: null, // the notice drawn below Today while a window is live, as last written
+  backupNote: "", // what happened after Copy my list, Save a copy or Bring back a copy
+  onAir: null, // id of the window that was live at the last draw, "" for none, null before the first
+  onAirAction: "",
 };
 
 // A preview clock, for looking at the desk as it will be at another moment:
@@ -246,22 +251,26 @@ function checkedInfo(p) {
 
 function checkedLine(p) {
   const info = checkedInfo(p);
-  if (!info.known) return "The board has not loaded yet.";
-  return `Board last checked ${info.words}.`;
+  if (!info.known) return "The contests have not loaded yet.";
+  return `Contests last checked ${info.words}.`;
 }
 
 // ---- notices -------------------------------------------------------------
 
 function renderNotices(p) {
   const notes = [];
+  // While a window is live nothing but what she must know sits above the numbers.
+  const after = [];
+  const below = $("notices-after");
+  const live = Boolean(below) && liveNow(board.windows, p).length > 0;
   if (previewAt !== null) {
     notes.push(`<p class="notice"><strong>Preview.</strong> Showing the desk as of ${esc(sayInstant(nowDate()))}, Pacific time.</p>`);
   }
   const info = checkedInfo(p);
   if (boardSource === "none") {
-    notes.push('<p class="notice"><strong>The contest board could not load.</strong> The station number below is still right. Try again when you have a signal.</p>');
+    notes.push('<p class="notice"><strong>The contest board could not load.</strong> The station numbers below are still right. Try again when you have a signal.</p>');
   } else if (boardSource !== "loading" && info.old) {
-    notes.push(`<p class="notice"><strong>This board may be out of date.</strong> It was last checked ${esc(info.known ? info.words : "some time ago")}. Check the station's page before you count on a time.</p>`);
+    notes.push(`<p class="notice"><strong>These contests may be out of date.</strong> They were last checked ${esc(info.known ? info.words : "some time ago")}. Check the station's page before you count on a time.</p>`);
   }
   const stale = Array.isArray(board.stale) ? board.stale.map((id) => board.phones?.[id]?.name || STATION_NAMES[id]).filter(Boolean) : [];
   if (stale.length) {
@@ -271,16 +280,16 @@ function renderNotices(p) {
     notes.push('<p class="notice"><strong>Part of the contest board could not be read.</strong> The rest is shown as usual. If something seems to be missing, the station\'s own page has it.</p>');
   }
   if (store.damaged) {
-    notes.push('<p class="notice"><strong>Your saved list could not be read.</strong> A copy of it was kept on this phone, and the desk has started a new list. If you have a backup file, Import brings your wins back. <a href="#wins" data-jump="wins">Go to your wins</a></p>');
+    notes.push('<p class="notice"><strong>Your saved list could not be read.</strong> A copy of it was kept on this phone, and the desk has started a new list. If you saved a copy, Bring back a copy returns your wins. <a href="#wins" data-jump="wins">Go to your wins</a></p>');
   }
   if (store.newer) {
     notes.push('<p class="notice"><strong>This copy of the desk is older than your list.</strong> Your wins are safe and shown below, but nothing you change here will be kept. Close the desk and open it again to get the new one.</p>');
   } else if (!store.persistent) {
     notes.push('<p class="notice"><strong>This phone is not saving for the desk right now.</strong> Everything still works, but wins you add will be gone when you close the page. Private browsing is the usual cause.</p>');
   } else if (inSafariTab()) {
-    notes.push('<p class="notice"><strong>You are looking at the desk in Safari.</strong> Safari can clear a saved list after a week without a visit. The copy on your Home Screen keeps your wins. <a href="#setup" data-jump="setup">How to add it</a></p>');
+    (live ? after : notes).push('<p class="notice"><strong>First, put this page on your Home Screen.</strong> Your wins list is only kept safe there. <a href="#setup" data-jump="setup">Show me how</a></p>');
   } else if (inMacSafari() && state.wins.length) {
-    notes.push('<p class="notice"><strong>Safari can clear a saved list after a week without a visit.</strong> Your phone keeps its own list. To keep this one too, use Export now and then. <a href="#wins" data-jump="wins">Go to your wins</a></p>');
+    notes.push('<p class="notice"><strong>Safari can clear a saved list after a week without a visit.</strong> Your phone keeps its own list. To keep this one too, use Save a copy now and then. <a href="#wins" data-jump="wins">Go to your wins</a></p>');
   }
   // Written only when the words change. The notices are a live region, and a screen reader
   // would read them out again every time they were put back.
@@ -290,13 +299,27 @@ function renderNotices(p) {
     $("notices").innerHTML = html;
     keepTogether($("notices"));
   }
+  const afterHtml = after.join("");
+  if (below && afterHtml !== ui.noticesAfter) {
+    ui.noticesAfter = afterHtml;
+    below.innerHTML = afterHtml;
+  }
 }
 
 // ---- 1. Today ------------------------------------------------------------
 
+/** "March 10", or "March 10, 2027" when the year is not this one: a day without its weekday. */
+const sayDate = (ymd, p) => sayDay(ymd, p.y).replace(/^\w+, /, "");
+
+/** "90-day", "6-month": a wait as one word, for "a 90-day wait". */
+const waitWord = (tier) => tier.words.replace(" ", "-").replace(/s$/, "");
+
+const hasCashContest = () => board.contests.some((c) => c.id === "cash");
+
 function statusParts(p) {
   const wins = state.wins;
-  const result = eligibility(wins, p.ymd);
+  const both = standing(wins, p.ymd, hasCashContest());
+  const result = both.prizes;
   // A win keeps the answer open for want of a value, or for want of a date (see rules.js).
   const first = result.unknown[0];
   const needsDate = Boolean(first) && result.undated.includes(first);
@@ -308,10 +331,11 @@ function statusParts(p) {
       : "";
     return {
       state: "hold",
-      head: `On hold until ${sayDay(result.until, p.y).replace(/^\w+, /, "")}.`,
-      note: `${plural(result.daysLeft, "day")} to go. ${esc(started.prize)} started a ${result.tier.words.replace(" ", "-").replace(/s$/, "")} wait.${more} The station may waive a wait.`,
+      head: `On hold until ${sayDate(result.until, p)}.`,
+      note: `${plural(result.daysLeft, "day")} to go. ${esc(started.prize)} started a ${waitWord(result.tier)} wait at all three stations.${more} The station has the last word and may shorten a wait.`,
       action: first ? { win: first, date: needsDate } : null,
-      until: result.until,
+      offer: { kind: "prizes", until: result.until },
+      until: both.until,
     };
   }
   if (result.state === "needs-value") {
@@ -321,6 +345,20 @@ function statusParts(p) {
       head: needsDate ? "Add a date." : "Add a prize value.",
       note: `The desk needs a ${needsDate ? "date" : "value"} for ${esc(first.prize)}${extra} before it can say when you are clear to win again.`,
       action: { win: first, date: needsDate },
+      until: both.until,
+    };
+  }
+  if (both.headline === "cash-hold") {
+    // No prize wait holds her, but the cash contest's own rule does. That contest is the
+    // one with times on the air, so Today must not open with "Clear to win."
+    return {
+      state: "hold",
+      cashOnly: true,
+      head: `On hold for the cash contest until ${sayDay(both.cash.until, p.y)}.`,
+      note: cashWhy(both.cash),
+      action: null,
+      offer: { kind: "cash", until: both.cash.until },
+      until: both.until,
     };
   }
   return {
@@ -328,6 +366,7 @@ function statusParts(p) {
     head: "Clear to win.",
     note: wins.length ? "Nothing in your wins list is holding you back." : emptyListNote(),
     action: null,
+    until: null,
   };
 }
 
@@ -338,23 +377,26 @@ function statusParts(p) {
  * must not let an empty copy sound like an answer.
  */
 function emptyListNote() {
-  if (onHomeScreen()) return "No wins are logged yet, so nothing is holding you back.";
+  if (onHomeScreen()) return "No wins on your list yet.";
   // Safari on the phone itself: the other copy is the one on her Home Screen.
-  if (inSafariTab()) return "No wins are logged here yet. If your list is in the desk on your Home Screen, that is the one to trust.";
+  if (inSafariTab()) return "No wins on this list yet. If you added wins from the Home Screen icon, open the desk from there to see them.";
   return "No wins are logged on this device. If your list is on your phone, the phone is the one to trust.";
 }
 
 /** The cash contest's 60-day rule, when it is holding her: { until, total }, or null. */
 function cashHold(p) {
-  if (!board.contests.some((c) => c.id === "cash")) return null;
+  if (!hasCashContest()) return null;
   const result = cashRule(state.wins, p.ymd);
   return result.state === "hold" ? result : null;
 }
 
+/** Why the cash rule holds her, in one sentence. Already safe to put in the page. */
+const cashWhy = (result) => `You have logged ${esc(money(result.total))} from these three stations in the last 60 days, and the rule draws its line at $600.`;
+
 function cashLine(p, { offer = false } = {}) {
   const result = cashHold(p);
   if (!result) return "";
-  return `<p class="cash-hold"><strong>Cash contest: on hold until ${esc(sayDay(result.until, p.y))}.</strong> You have logged ${esc(money(result.total))} from these three stations in the last 60 days, and the rule draws its line at $600.</p>${offer ? holdOffer("cash", result.until, p) : ""}`;
+  return `<p class="cash-hold"><strong>Cash contest: on hold until ${esc(sayDay(result.until, p.y))}.</strong> ${cashWhy(result)}</p>${offer ? holdOffer("cash", result.until, p) : ""}`;
 }
 
 // ---- her clear date, as a calendar file made on this phone -----------------
@@ -366,8 +408,26 @@ function cashLine(p, { offer = false } = {}) {
 
 /** The quiet button under an on-hold sentence. `kind` is "prizes" or "cash". */
 function holdOffer(kind, until, p) {
-  const day = sayDay(until, p.y).replace(/^\w+, /, "");
+  const day = sayDate(until, p);
   return `<p class="status-action"><button type="button" class="link" data-hold="${esc(kind)}" data-until="${esc(until)}">Add ${esc(day)} to my calendar</button></p>`;
+}
+
+/** True on a computer: something with a mouse or trackpad and no touch screen to speak of. */
+const onComputer = () => {
+  try {
+    return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  } catch (error) {
+    return false;
+  }
+};
+
+/** What happened after one of the three Keep a copy buttons, said right under them and brought into view. */
+function showBackupNote(text) {
+  ui.backupNote = text;
+  const note = $("backup-note");
+  if (!note) return;
+  note.textContent = text;
+  if (text) note.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
 }
 
 /** True in the copy of the desk opened from her iPhone's Home Screen. */
@@ -449,7 +509,7 @@ function todoLine(p) {
     const status = contestStatus(contest, p.ymd);
     if (status.state !== "open" && status.state !== "closes") continue;
     const closes = status.state === "closes" ? ` Entries close <span class="nb">${esc(sayDay(status.date, p.y))}.</span>` : "";
-    items.push(`<p class="todo">Still to do: <a href="#c-${esc(contest.id)}" data-jump="c-${esc(contest.id)}">${esc(contest.todo.charAt(0).toLowerCase() + contest.todo.slice(1))}</a>.${closes}</p>`);
+    items.push(`<p class="todo">Still to do: <a href="#c-${esc(contest.id)}" data-jump="c-${esc(contest.id)}">see how to ${esc(contest.todo.charAt(0).toLowerCase() + contest.todo.slice(1))}</a>.${closes}</p>`);
   }
   return items.join("");
 }
@@ -486,6 +546,42 @@ function phoneBlock(id, { label, big = false, textToo = false }) {
     </div>`;
 }
 
+/**
+ * One station in the live band when a call window lists several: a Call button that names
+ * the station, then the number as text with its Copy button.
+ */
+function liveCall(id, textToo) {
+  const phone = board.phones[id];
+  const tel = phone && safeTel(phone.tel);
+  if (!tel) return "";
+  const shown = sayNumber(tel);
+  const text = textToo && phone.text ? `<a class="btn btn-quiet live-call-btn" href="sms:${tel}">Text ${esc(phone.name)}</a>` : "";
+  return `
+    <div class="live-call">
+      <a class="btn live-call-btn" href="tel:${tel}" aria-label="Call ${esc(phone.name)}">Call ${esc(phone.name)}</a>${text}
+      <p class="live-call-line"><span class="live-call-number">${esc(shown)}</span> <button type="button" class="link" data-copy="${esc(shown)}" aria-label="Copy number for ${esc(phone.name)}">Copy number</button></p>
+    </div>`;
+}
+
+/** The first sentence of a live window's words, and the rest. */
+function liveWords(win) {
+  const text = String(win.live || win.how || win.label);
+  const cut = text.indexOf(". ");
+  return { head: cut > 0 ? text.slice(0, cut + 1) : text, rest: cut > 0 ? text.slice(cut + 2) : "" };
+}
+
+/** Going on the air, and coming off it, is said once to a screen reader. Never on a tick. */
+function announceAir(live) {
+  const now = live.length ? live[0].window : null;
+  const id = now ? String(now.id) : "";
+  if (ui.onAir !== null && id !== ui.onAir) {
+    if (now) say(`On the air now. ${liveWords(now).head}`);
+    else say(ui.onAirAction === "text" ? "The time to text has ended." : "The call has ended.");
+  }
+  ui.onAir = id;
+  ui.onAirAction = now ? now.action : "";
+}
+
 function renderToday(p) {
   const live = liveNow(board.windows, p);
   const next = nextUp(board.windows, p);
@@ -499,9 +595,10 @@ function renderToday(p) {
     ? `<p class="status-action"><button type="button" class="btn" data-edit="${esc(status.action.win.id)}"${status.action.date ? ' data-need="date"' : ""}>${status.action.date ? "Add the date" : "Add the value"}</button></p>`
     : "";
   // Her clear date as a calendar file, offered in the calm state only. A live window is for the call.
-  const offer = status.until ? holdOffer("prizes", status.until, p) : "";
-  const cash = cashHold(p);
-  const offered = [status.until ? `prizes:${status.until}` : "", cash ? `cash:${cash.until}` : ""].filter(Boolean);
+  const offer = status.offer ? holdOffer(status.offer.kind, status.offer.until, p) : "";
+  // When the cash rule is the headline, its sentence is already there and is not said twice.
+  const cash = status.cashOnly ? null : cashHold(p);
+  const offered = [status.offer ? `${status.offer.kind}:${status.offer.until}` : "", cash ? `cash:${cash.until}` : ""].filter(Boolean);
   // A note about a day that is no longer on offer (she edited a win) is dropped.
   if (!offered.includes(ui.holdFor)) {
     ui.holdNote = "";
@@ -510,7 +607,7 @@ function renderToday(p) {
   const holdNote = offered.length ? `<p class="hold-note" id="hold-note" role="status">${esc(ui.holdNote)}</p>` : "";
 
   // Markup only: the words are unchanged, "until [date]" is wrapped so it can sit on its own line.
-  const headHtml = esc(status.head).replace(/^On hold until (.+)$/, 'On hold <span class="status-until">until <span class="nb">$1</span></span>');
+  const headHtml = esc(status.head).replace(/^(On hold(?: for the cash contest)?) until (.+)$/, '$1 <span class="status-until">until <span class="nb">$2</span></span>');
 
   const nextHtml = next
     ? `<div class="next">
@@ -523,7 +620,9 @@ function renderToday(p) {
       </div>`
     : `<div class="next">
         <h2 class="label">Next to listen for</h2>
-        <p class="next-when">Nothing with a confirmed time is on the board. The contest board below shows what is open.</p>
+        <p class="next-when">${boardSource === "none"
+    ? "The desk cannot tell what is on right now. The station numbers below are still right."
+    : "Nothing with a confirmed time is on the board. The contest board below shows what is open."}</p>
       </div>`;
 
   let html;
@@ -532,22 +631,30 @@ function renderToday(p) {
       // Only the first live window carries the page's one h1.
       const headTag = index === 0 ? "h1" : "h2";
       const win = item.window;
-      const text = String(win.live || win.how || win.label);
-      const cut = text.indexOf(". ");
-      const head = cut > 0 ? text.slice(0, cut + 1) : text;
-      const rest = cut > 0 ? text.slice(cut + 2) : "";
+      const { head, rest } = liveWords(win);
       const several = win.phones.length > 1;
-      const phones = win.phones.map((id) => phoneBlock(id, {
-        label: several ? `If ${board.phones[id]?.name || "the station"} read your name` : `${board.phones[id]?.name || "Station"} ${win.action === "text" ? "text line" : "line"}`,
-        big: !several,
-        textToo: win.action === "text",
-      })).join("");
+      const phones = several
+        ? win.phones.map((id) => liveCall(id, win.action === "text")).join("")
+        : win.phones.map((id) => phoneBlock(id, {
+          label: `${board.phones[id]?.name || "Station"} ${win.action === "text" ? "text line" : "line"}`,
+          big: true,
+          textToo: win.action === "text",
+        })).join("");
+      // On a hold she may decide not to call. The desk works from her own notes, and the
+      // station decides, so the first thing under the headline says to call anyway.
+      const hold = index === 0 && status.until
+        ? `<p class="live-hold">You are on hold until ${esc(sayDate(status.until, p))}. ${win.action === "call" ? "If you hear your name, call anyway. " : ""}The station has the last word.</p>`
+        : "";
+      const how = win.action === "text"
+        ? "Text opens a blank message. You type the keyword and send it yourself."
+        : `${several ? "Your time to call starts when your name is read. " : ""}Call puts the number in your phone. You make the call.`;
       return `
         <p class="label label-live"><span class="live-mark" aria-hidden="true"></span>On the air now</p>
         <${headTag}${index === 0 ? ' id="today-head"' : ""} class="status live-head">${esc(head)}</${headTag}>
         ${rest ? `<p class="live-rest">${esc(rest)}</p>` : ""}
-        <div class="live-phones">${phones}</div>
-        <p class="live-until">This window runs until about ${esc(sayTime(item.end))}. ${win.action === "text" ? "Text opens a blank message. You type the keyword and send it yourself." : "Call opens your dialer. You place the call yourself."}</p>
+        ${hold}
+        <div class="live-phones${several ? " live-calls" : ""}">${phones}</div>
+        <p class="live-until">The desk shows this until about ${esc(sayTime(item.end))}. ${how}</p>
         <p class="next-more"><a href="#c-${esc(win.contestId)}" data-jump="c-${esc(win.contestId)}">How this one works</a></p>`;
     }).join('<hr class="rule">');
     html = `
@@ -555,7 +662,7 @@ function renderToday(p) {
       <div class="status-aside">
         <p class="status-small"><strong>${esc(status.head)}</strong> ${status.note}</p>
         ${action}
-        ${cashLine(p)}
+        ${status.cashOnly ? "" : cashLine(p)}
       </div>
       ${nextHtml}`;
   } else {
@@ -565,7 +672,7 @@ function renderToday(p) {
       <p class="status-note">${status.note}</p>
       ${action}
       ${offer}
-      ${cashLine(p, { offer: true })}
+      ${status.cashOnly ? "" : cashLine(p, { offer: true })}
       ${holdNote}
       ${nextHtml}
       ${todoLine(p)}`;
@@ -574,6 +681,7 @@ function renderToday(p) {
   $("today-body").innerHTML = html;
   keepTogether($("today-body"));
   ui.countdownTarget = next ? next.instant : null;
+  announceAir(live);
 }
 
 /** Once a second. Only the numbers that changed are touched; nothing in the page is replaced. */
@@ -596,7 +704,8 @@ function tickCountdown() {
 // ---- 2. Coming up --------------------------------------------------------
 
 function dateBlock(ymd) {
-  return `<div class="agenda-date"><span class="agenda-num">${Number(ymd.slice(8))}</span><span class="agenda-dow">${esc(sayWeekdayShort(ymd))} ${esc(sayMonthShort(ymd))}</span></div>`;
+  // Set large as "12" over "Tue Jan". A screen reader is given the date in its natural order instead.
+  return `<div class="agenda-date"><span class="sr">${esc(sayDay(ymd))}</span><span class="agenda-num" aria-hidden="true">${Number(ymd.slice(8))}</span><span class="agenda-dow" aria-hidden="true">${esc(sayWeekdayShort(ymd))} ${esc(sayMonthShort(ymd))}</span></div>`;
 }
 
 function agendaItem(item, p) {
@@ -630,7 +739,7 @@ function renderComing(p) {
     }
     parts.push("</ol>");
   } else {
-    parts.push('<p class="agenda-empty">Nothing with a confirmed time is on the air this week.</p>');
+    parts.push(`<p class="agenda-empty">${boardSource === "none" ? "The desk cannot tell what is coming up until the contests load." : "No on-air time the desk is sure of this week."}</p>`);
     const next = nextUp(board.windows, { ymd: addDays(week.last, 1), minutes: -1 });
     if (next) {
       parts.push(`<ol class="agenda agenda-later">
@@ -688,6 +797,25 @@ function renderDial(p) {
       </ul>
     </div>`);
   }
+  if (board === FALLBACK_BOARD && boardSource === "none") {
+    // No board has ever loaded here, so the other two stations' numbers are listed plainly.
+    parts.push(`<div class="callbacks">
+      <h3 class="callbacks-head">Sister stations</h3>
+      <ul class="callbacks-list">
+        ${ids.filter((id) => id !== mainId).map((id) => {
+          const phone = board.phones[id];
+          const tel = safeTel(phone.tel);
+          if (!tel) return "";
+          const shown = sayNumber(tel);
+          return `<li class="callback">
+            <span class="callback-label">${esc(phone.name)}</span>
+            <span class="callback-number">${esc(shown)}</span>
+            <span class="callback-actions"><a class="link" href="tel:${tel}" aria-label="Call ${esc(phone.name)}">Call</a><button type="button" class="link" data-copy="${esc(shown)}" aria-label="Copy the ${esc(phone.name)} number">Copy</button></span>
+          </li>`;
+        }).join("")}
+      </ul>
+    </div>`);
+  }
   parts.push(`<p class="checked">${esc(checkedLine(p))}</p>`);
   $("dial-body").innerHTML = parts.join("");
   keepTogether($("dial-body"));
@@ -702,8 +830,13 @@ function statusLine(contest, p) {
       return { key: "soon", text: `Opens ${sayDay(status.date, p.y)}.` };
     case "closes":
       return { key: "open", text: `Open. Entries close ${sayDay(status.date, p.y)}.` };
-    case "closed":
-      return { key: "closed", text: `Closed ${sayDay(status.date, p.y)}.` };
+    case "closed": {
+      // Entries are over, but a confirmed time on the air may still be running.
+      const air = onAirThrough(board, contest, p.ymd);
+      if (!air) return { key: "closed", text: `Closed ${sayDay(status.date, p.y)}.` };
+      const what = air.window.action === "call" ? "Names are read" : "It is on the air";
+      return { key: "closed", text: `Entries closed ${sayDate(status.date, p)}. ${what} through ${sayDate(air.date, p)}.` };
+    }
     case "unconfirmed":
       return { key: "unconfirmed", text: "Unconfirmed. This may not be running this week." };
     default:
@@ -714,8 +847,8 @@ function statusLine(contest, p) {
 function contestHtml(contest, p, open) {
   const status = statusLine(contest, p);
   const steps = Array.isArray(contest.steps) ? contest.steps : [];
-  const pageLink = extLink(contest.link, "Station page", "link");
-  const rulesLink = extLink(contest.rules, "Official rules", "link");
+  const pageLink = extLink(contest.link, "Station page", "link", `Station page for ${contest.title}`);
+  const rulesLink = extLink(contest.rules, "Official rules", "link", `Official rules for ${contest.title}`);
   const prize = contest.prize
     ? `<p class="entry-prize">${esc(contest.prize)}</p>`
     : `<p class="entry-prize entry-prize-none">Details on the station's page.</p>`;
@@ -740,7 +873,7 @@ function contestHtml(contest, p, open) {
       ${cash}
       ${check}
       <details class="fold fold-entry"${open ? " open" : ""}>
-        <summary><span class="fold-title">How to enter</span></summary>
+        <summary aria-label="How to enter: ${esc(contest.title)}"><span class="fold-title">How to enter</span></summary>
         <div class="fold-body">
           ${body}
           ${names}
@@ -789,7 +922,7 @@ function winWait(win, p) {
   if (!hasValue(win)) return "";
   const until = clearDate(win, p.ymd);
   if (!until || until <= p.ymd) return "";
-  return `<p class="win-wait">Started a ${esc(tierFor(win.value).words.replace(" ", "-").replace(/s$/, ""))} wait. Clear ${esc(sayDay(until, p.y))}.</p>`;
+  return `<p class="win-wait">Started a ${esc(waitWord(tierFor(win.value)))} wait. You can win again ${esc(sayDay(until, p.y))}.</p>`;
 }
 
 function winForm(win, p) {
@@ -799,11 +932,11 @@ function winForm(win, p) {
     .map(([id, name]) => `<option value="${id}"${(win?.station || "now") === id ? " selected" : ""}>${esc(name)}</option>`)
     .join("");
   return `
-    <form class="winform" id="winform" novalidate>
-      <h3 class="winform-head">${editing ? "Edit this win" : yearOnly ? "Add an old win" : "Add a win"}</h3>
+    <form class="winform" id="winform" novalidate aria-labelledby="winform-head">
+      <h3 class="winform-head" id="winform-head">${editing ? "Edit this win" : yearOnly ? "Add an old win" : "Add a win"}</h3>
       <label class="field">
         <span class="field-label">What you won</span>
-        <input type="text" name="prize" maxlength="140" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" value="${esc(win?.prize || "")}">
+        <input type="text" name="prize" maxlength="140" aria-required="true" autocomplete="off" autocapitalize="sentences" enterkeyhint="next" value="${esc(win?.prize || "")}">
       </label>
       <label class="field">
         <span class="field-label">Station</span>
@@ -811,17 +944,17 @@ function winForm(win, p) {
       </label>
       <label class="field"${yearOnly ? " hidden" : ""} data-date-field>
         <span class="field-label">Date you won</span>
-        <input type="date" name="date" min="${FIRST_YEAR}-01-01" max="${esc(p.ymd)}" autocomplete="off" value="${esc(win?.date || (editing ? "" : p.ymd))}">
+        <input type="date" name="date" aria-required="true" min="${FIRST_YEAR}-01-01" max="${esc(p.ymd)}" autocomplete="off" value="${esc(win?.date || (editing ? "" : p.ymd))}">
       </label>
       <label class="field"${yearOnly ? "" : " hidden"} data-year-field>
         <span class="field-label">Year you won</span>
-        <input type="text" name="year" inputmode="numeric" maxlength="4" autocomplete="off" enterkeyhint="done" value="${esc(win?.year || "")}">
+        <input type="text" name="year" inputmode="numeric" maxlength="4" autocomplete="off" enterkeyhint="next" value="${esc(win?.year || "")}">
       </label>
       <label class="check check-inline"><input type="checkbox" name="yearOnly"${yearOnly ? " checked" : ""}><span>I only remember the year</span></label>
       <label class="field">
-        <span class="field-label">Value in dollars</span>
-        <input type="text" name="value" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="${esc(hasValue(win || {}) ? win.value : "")}">
-        <span class="field-hint">Leave it blank if you don't know yet. The desk will not guess.</span>
+        <span class="field-label" id="value-label">Value in dollars</span>
+        <input type="text" name="value" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-labelledby="value-label" aria-describedby="value-hint" value="${esc(hasValue(win || {}) ? win.value : "")}">
+        <span class="field-hint" id="value-hint">What the prize is worth. Use the station's figure if you have it. It sets how long you wait. Leave it blank if you don't know yet. The desk will not guess.</span>
       </label>
       <p class="form-error" id="form-error" role="alert"></p>
       <div class="actions">
@@ -867,10 +1000,18 @@ function renderWins(p) {
     ? ` ${year.unvalued === 1 ? (valued ? "One more win is" : "One win is") : `${year.unvalued}${valued ? " more" : ""} wins are`} waiting for a value.`
     : "";
   // The big numeral appears once there is something to add up. An empty year gets words, not "$0".
+  // A win from another station this year is in the list, so "nothing" would not be true.
+  const others = yearTotal(state.wins, p.y).count > year.count;
+  // Early in a year the total starts again. Last year's is kept in sight until this year has one.
+  const last = yearTotal(state.wins.filter((w) => GROUP_STATIONS.includes(w.station)), p.y - 1);
+  const lastValued = last.count - last.unvalued;
+  const lastHtml = !year.count && lastValued
+    ? `<p class="year-label year-last">In ${p.y - 1}: ${esc(money(last.total))} from these three stations, across ${plural(lastValued, "win")}.</p>`
+    : "";
   const yearHtml = valued
     ? `<p class="year-total">${esc(money(year.total))}</p>
       <p class="year-label">from these three stations in ${p.y}, across ${plural(valued, "win")}.${waiting}</p>`
-    : `<p class="year-label">${year.unvalued ? `No prize values are logged for ${p.y} yet.${waiting}` : `Nothing is logged for ${p.y} yet.`}</p>`;
+    : `<p class="year-label">${year.unvalued ? `No prize values are logged for ${p.y} yet.${waiting}` : others ? `Nothing from these three stations is logged for ${p.y} yet.` : `Nothing is logged for ${p.y} yet.`}</p>${lastHtml}`;
   const parts = [];
   parts.push(`
     <blockquote class="before">
@@ -896,13 +1037,15 @@ function renderWins(p) {
 
   parts.push(`<div class="backup">
       <h3 class="backup-head">Keep a copy</h3>
-      <p class="backup-lead">Your wins stay on this phone and are never sent anywhere.</p>
+      <p class="backup-lead">Your wins stay on this ${onComputer() ? "computer" : "phone"} and are never sent anywhere.</p>
       <div class="backup-actions">
         <button type="button" class="link" data-copy-list>Copy my list</button>
-        <button type="button" class="link" data-export>Export</button>
-        <button type="button" class="link" data-import>Import</button>
+        <button type="button" class="link" data-export>Save a copy</button>
+        <button type="button" class="link" data-import>Bring back a copy</button>
         <input type="file" id="import-file" accept="application/json,.json" hidden>
       </div>
+      <p class="wins-note backup-note" id="backup-note" role="status">${esc(ui.backupNote)}</p>
+      <p class="backup-tip">Save a copy after each win. A new phone starts empty.</p>
     </div>`);
   $("wins-body").innerHTML = parts.join("");
   keepTogether($("wins-body"));
@@ -925,21 +1068,30 @@ function readForm(form, p) {
 function clearFault(form) {
   for (const field of form.querySelectorAll("[aria-invalid]")) {
     field.removeAttribute("aria-invalid");
-    field.removeAttribute("aria-describedby");
+    // A hint the field is always tied to stays; only the error's id comes off.
+    const rest = (field.getAttribute("aria-describedby") || "").split(/\s+/).filter((id) => id && id !== "form-error");
+    if (rest.length) field.setAttribute("aria-describedby", rest.join(" "));
+    else field.removeAttribute("aria-describedby");
   }
   const line = $("form-error");
   if (line) line.textContent = "";
 }
 
-/** Say why the win was not saved, mark the field at fault and put her in it. */
+/** Say why the win was not saved, beside the field at fault. Mark that field and put her in it. */
 function showFault(form, result) {
   clearFault(form);
-  $("form-error").textContent = result.error;
+  const line = $("form-error");
   const field = form.elements[result.focus];
-  if (!field) return;
-  field.setAttribute("aria-invalid", "true");
-  field.setAttribute("aria-describedby", "form-error");
-  field.focus();
+  if (field) {
+    // The words go right under the field they are about, where she is looking.
+    const row = field.closest(".field");
+    if (row && line.previousElementSibling !== row) row.after(line);
+    const rest = field.getAttribute("aria-describedby");
+    field.setAttribute("aria-invalid", "true");
+    field.setAttribute("aria-describedby", rest ? `form-error ${rest}` : "form-error");
+  }
+  line.textContent = result.error;
+  if (field) field.focus();
 }
 
 function submitWin(form) {
@@ -950,6 +1102,7 @@ function submitWin(form) {
     return;
   }
   const editingId = ui.form.id;
+  ui.backupNote = "";
   if (editingId === "new") {
     const win = cleanWin({ ...result.win, id: newId() });
     state.wins.push(win);
@@ -1124,6 +1277,7 @@ function openForm(id, yearOnly = false, need = "") {
   // A win remembered by a year that has not ended needs its date, so its form opens on the date.
   ui.form = { id: win ? win.id : "new", yearOnly: win ? !win.date && Boolean(win.year) && !isUndated(win, p.ymd) : yearOnly };
   ui.winsNote = "";
+  ui.backupNote = "";
   renderWins(p);
   const form = $("winform");
   if (!form) return;
@@ -1189,6 +1343,7 @@ document.addEventListener("click", async (event) => {
       const gone = state.wins.find((w) => w.id === data.remove);
       state.wins = state.wins.filter((w) => w.id !== data.remove);
       ui.armed = null;
+      ui.backupNote = "";
       ui.winsNote = gone ? `Removed ${gone.prize}.` : "";
       ui.focusAfter = "wins-note";
       // Removed from a list that is not being saved, there is nothing more to say. Removed
@@ -1207,11 +1362,9 @@ document.addEventListener("click", async (event) => {
     }
   } else if (data.copyList !== undefined) {
     const ok = await copyText(winsAsText(p));
-    ui.winsNote = ok ? "Your list is copied. Paste it into Notes or a message to yourself." : "Copy is not available here. Use Export instead.";
-    $("wins-note").textContent = ui.winsNote;
+    showBackupNote(ok ? "Your list is copied. Paste it into Notes or a message to yourself." : "Copy is not available here. Use Save a copy instead.");
   } else if (data.export !== undefined) {
-    ui.winsNote = await exportFile(p);
-    $("wins-note").textContent = ui.winsNote;
+    showBackupNote(await exportFile(p));
   } else if (data.import !== undefined) {
     $("import-file").click();
   }
@@ -1234,6 +1387,7 @@ document.addEventListener("change", async (event) => {
     form.querySelector("[data-year-field]").hidden = !target.checked;
     (target.checked ? form.elements.year : form.elements.date).focus();
   } else if (target.id === "import-file" && target.files && target.files[0]) {
+    let note;
     try {
       const text = await target.files[0].text();
       // Nothing is awaited between taking in another tab's list and saving this one.
@@ -1243,22 +1397,18 @@ document.addEventListener("change", async (event) => {
       if (result.added || !result.updated) said.push(`Brought in ${plural(result.added, "win")}.`);
       if (result.updated) said.push(`Updated ${plural(result.updated, "win")} from the file.`);
       if (result.skipped) said.push(`${plural(result.skipped, "win")} already here or unreadable.`);
-      ui.winsNote = said.join(" ");
-      if (!save() && (result.added || result.updated)) ui.winsNote += notKept();
+      note = said.join(" ");
+      if (!save() && (result.added || result.updated)) note += notKept();
     } catch (error) {
-      ui.winsNote = "That file is not a Contest Desk backup. Pick the file you saved with Export.";
+      note = "That file is not a Contest Desk copy. Pick the file you saved with Save a copy.";
     }
     target.value = "";
-    if (ui.form) {
-      // A form she has open is left alone; the note beside it still says what happened.
-      const note = $("wins-note");
-      if (note) note.textContent = ui.winsNote;
-    } else {
-      // The note is above the list, so that is where she is taken to read what happened.
-      ui.focusAfter = "wins-note";
-    }
+    ui.backupNote = note;
+    // The words go right under the buttons she tapped. A form she has open is left alone.
+    if (!ui.form) ui.focusAfter = "backup-note";
     renderAll(true);
-    say(ui.winsNote);
+    showBackupNote(note);
+    say(note);
   }
 });
 
@@ -1272,8 +1422,18 @@ document.addEventListener("submit", (event) => {
   else say(ui.winsNote);
 });
 
-// Return on the phone keyboard saves from any field, the same as the Save button. A field
-// that was refused loses its mark as soon as she changes it.
+// On the phone keyboard, Return moves to the next field. Only the last field saves.
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || !event.target.matches("#winform input[type=text], #winform input[type=date]")) return;
+  const fields = [...event.target.form.querySelectorAll("input:not([type=checkbox]), select")].filter((el) => !el.closest("[hidden]"));
+  const index = fields.indexOf(event.target);
+  if (index >= 0 && index < fields.length - 1) {
+    event.preventDefault();
+    fields[index + 1].focus();
+  }
+});
+
+// A field that was refused loses its mark as soon as she changes it.
 document.addEventListener("input", (event) => {
   if (event.target.matches && event.target.matches("#winform [aria-invalid]")) clearFault(event.target.form);
 });

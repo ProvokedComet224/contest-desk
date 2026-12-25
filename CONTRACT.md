@@ -9,7 +9,7 @@ What every part of this project agrees on. If you change something here, change 
 3. No station or brand look-alike. Station names are plain text.
 4. The repo and site are public. Never commit a last name, a home address, a personal phone number, or any win data. Use no names. `contest-desk-brief.md` and `card/` are private and git-ignored.
 5. No tax or legal advice. State a station rule and stop.
-6. Every screen with contest data shows when it was last checked. Older than 3 days shows "This board may be out of date".
+6. Every screen with contest data shows when it was last checked. The line reads "Contests last checked ...". Older than 3 days shows "These contests may be out of date".
 
 Verified phone numbers: Now 100.5 `+19168661005`, New Country 105.1 `+18008501051`, Mix 96 `+19169999696`.
 
@@ -49,7 +49,7 @@ All times are Pacific. Dates are `YYYY-MM-DD`. Times of day are minutes past mid
 ```jsonc
 {
   "version": 1,
-  "checked": "2026-12-24T22:05:00-08:00",   // ISO date-time of the last successful refresh
+  "checked": "2026-12-24T22:05:00-08:00",   // ISO date-time of the last run that read all three stations
   "stale": [],                               // station ids that failed on the last run
   "phones": {
     "now": { "name": "Now 100.5", "tel": "+19168661005", "show": "(916) 866-1005", "use": "Call and text line", "text": true }
@@ -99,7 +99,9 @@ The front end computes status (Open, Opens, Closes, Closed, Unconfirmed) from `o
 
 ## Storage (her phone only)
 
-One `localStorage` key, `contest-desk`:
+One `localStorage` key holds the desk, `contest-desk`. If that value is ever unreadable, its text is copied untouched to `contest-desk-kept` (then `contest-desk-kept-2`, and so on, never overwriting an earlier copy) before a new list is started.
+
+`contest-desk`:
 
 ```jsonc
 { "v": 1, "wins": [Win], "checks": { "<contestId>": true }, "starters": ["<starterId>"], "board": Board | null, "boardSavedAt": "ISO" | null }
@@ -118,7 +120,8 @@ Static in `index.html`:
 | --- | --- |
 | `dateline` | today's Pacific date, in the masthead |
 | `notices` | out-of-date, storage and preview notices |
-| `today`, `today-body` | section 1; gets class `is-live` and `data-state="clear|hold|needs-value"` |
+| `notices-after` | sits after `today`; holds the Safari-tab notice while the desk is live, so nothing stands above the Call buttons |
+| `today`, `today-body` | section 1; gets class `is-live` and `data-state="clear|hold|needs-value"` (`hold` also when only the cash rule holds her) |
 | `coming`, `coming-body` | section 2 |
 | `dial`, `dial-body` | section 3 |
 | `board`, `board-body` | section 4 |
@@ -129,7 +132,7 @@ Static in `index.html`:
 
 Setup folds added later: `alerts` (`alerts-link`, `alerts-address`, `alerts-copy`) and `computer` (`computer-send`, `computer-note`, `computer-mail-line`, `computer-mail`, `computer-address`, `computer-copy`). Today may carry `hold-note`.
 
-Rendered by `app.js`: `today-head` (the page's one `h1`), `countdown`, `c-<contestId>` (a board entry), `win-<winId>`, `winform`, `form-error`, `wins-note`, `import-file`.
+Rendered by `app.js`: `today-head` (the page's one `h1`), `countdown`, `c-<contestId>` (a board entry), `win-<winId>`, `winform` (`winform-head`, `value-label`, `value-hint`), `form-error` (moved to sit after the field at fault, which carries `aria-invalid="true"`), `wins-note` (added, saved, removed), `backup-note` (the three Keep a copy confirmations), `import-file`. In the live band, when a call lists several stations: `.live-calls`, `.live-call`, `.live-call-btn` (its visible words name the station, "Call Now 100.5"), `.live-call-line`, `.live-call-number`, and `.live-hold` (the one hold line above the buttons).
 
 Behaviour hooks, as `data-` attributes: `data-jump="<id>"`, `data-copy="<text>"`, `data-check="<contestId>"`, `data-edit="<winId>"`, `data-remove="<winId>"`, `data-add`, `data-add-year`, `data-cancel`, `data-copy-list`, `data-export`, `data-import`, `data-status="open|soon|closed|unconfirmed"`, `data-send`, `data-hold="prizes|cash"`, `data-until`, `data-copy-what`, `data-need="date"`.
 

@@ -9,8 +9,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { addDays, addMonths, daysBetween, dowOf, greeting, keepRuns, pacificInstant, pacificParts, previewMoment, sayTime, splitSpan } from "../site/js/time.js";
-import { cashRule, clearDate, eligibility, isUndated, tierFor, winDay, yearTotal } from "../site/js/rules.js";
-import { agenda, cleanBoard, contestStatus, liveNow, nextUp, sayDays, sayTimes, spansOn } from "../site/js/windows.js";
+import { cashRule, clearDate, eligibility, isUndated, standing, tierFor, waitEnd, winDay, yearTotal } from "../site/js/rules.js";
+import { FALLBACK_PHONES, agenda, cleanBoard, contestStatus, liveNow, nextUp, onAirThrough, sayDays, sayTimes, spansOn } from "../site/js/windows.js";
 import { KEPT_KEY, KEY, acceptStarter, cleanWin, createStore, importWins, exportWins, migrate, readStarter, readWin } from "../site/js/store.js";
 import { isStationPath, parseTerms, safePath, scanText } from "../scripts/privacy-check.mjs";
 import { DATA, NOT_SAVED, PLACEHOLDER, checkShell, listFiles, readShell, shellVersion, stamp } from "../scripts/stamp-sw.mjs";
@@ -185,7 +185,104 @@ test("clear date is the win date plus 30 days, 90 days, 6 months or 12 months", 
   assert.equal(clearDate(win("2026-12-18", 250), today), "2027-03-18");
   assert.equal(clearDate(win("2026-12-18", 600), today), "2027-06-18");
   assert.equal(clearDate(win("2026-12-18", 1000), today), "2027-12-18");
-  assert.equal(clearDate(win("2026-08-31", 750), today), "2027-02-28");
+  // Six months from August 31 has no February 31. The wait ends the day after February does,
+  // never a day early.
+  assert.equal(clearDate(win("2026-08-31", 750), today), "2027-03-01");
+});
+
+test("a wait counted in months never ends early when the month is too short for the day", () => {
+  assert.equal(waitEnd("2026-08-31", 6), "2027-03-01");
+  assert.equal(waitEnd("2026-08-30", 6), "2027-03-01");
+  assert.equal(waitEnd("2026-08-29", 6), "2027-03-01");
+  assert.equal(waitEnd("2026-08-28", 6), "2027-02-28", "a day the month has is that day");
+  assert.equal(waitEnd("2027-08-31", 6), "2028-03-01", "in a leap year too");
+  assert.equal(waitEnd("2027-08-29", 6), "2028-02-29");
+  assert.equal(waitEnd("2026-03-31", 6), "2026-10-01", "September has 30 days");
+  assert.equal(waitEnd("2028-02-29", 12), "2029-03-01", "twelve months from a leap day");
+  assert.equal(waitEnd("2026-12-18", 12), "2027-12-18");
+  // Through the rules: on the last day of February she is still on hold, and clear on March 1.
+  const held = eligibility([win("2026-08-31", 750)], "2027-02-28");
+  assert.equal(held.state, "hold");
+  assert.equal(held.until, "2027-03-01");
+  assert.equal(held.daysLeft, 1);
+  assert.equal(eligibility([win("2026-08-31", 750)], "2027-03-01").state, "clear");
+  // A win with no value could carry the longest wait, counted the same careful way.
+  assert.equal(eligibility([win("2028-02-29", null)], "2029-02-28").state, "needs-value");
+  assert.equal(eligibility([win("2028-02-29", null)], "2029-03-01").state, "clear");
+});
+
+test("Today's headline: a prize wait first, then the cash rule alone, and never clear while either holds", () => {
+  const today = "2026-12-24";
+  // Nothing logged, or nothing recent: clear.
+  assert.deepEqual({ headline: standing([], today).headline, until: standing([], today).until }, { headline: "clear", until: null });
+  // Six $100 prizes inside 60 days: every 30-day wait is over, but $600 in 60 days holds the cash contest.
+  const six = ["2026-10-30", "2026-11-02", "2026-11-05", "2026-11-10", "2026-11-15", "2026-11-20"].map((date, i) => win(date, 100, "now", { id: `w${i}` }));
+  const cashOnly = standing(six, today);
+  assert.equal(cashOnly.prizes.state, "clear");
+  assert.equal(cashOnly.headline, "cash-hold");
+  assert.equal(cashOnly.cash.total, 600);
+  assert.equal(cashOnly.until, cashOnly.cash.until);
+  assert.equal(cashOnly.until, "2026-12-30", "the oldest win leaves the 60 days on day 61");
+  assert.equal(cashRule(six, cashOnly.until).state, "clear");
+  // The same wins on a board with no cash contest: its rule is left out.
+  assert.deepEqual({ headline: standing(six, today, false).headline, until: standing(six, today, false).until, cash: standing(six, today, false).cash }, { headline: "clear", until: null, cash: null });
+  // A prize wait is the headline when both hold, and the date is the later of the two.
+  const big = [win("2026-12-10", 700)];
+  const both = standing(big, today);
+  assert.equal(both.headline, "hold");
+  assert.equal(both.prizes.until, "2027-06-10");
+  assert.equal(both.cash.until, "2027-02-09");
+  assert.equal(both.until, "2027-06-10");
+  // The cash date is the later one when the prize wait is short.
+  const short = [...six, win("2026-12-20", 50, "mix", { id: "late" })];
+  const mixed = standing(short, today);
+  assert.equal(mixed.headline, "hold");
+  assert.equal(mixed.prizes.until, "2027-01-19");
+  assert.ok(mixed.cash.until < mixed.prizes.until || mixed.until === mixed.cash.until);
+  assert.equal(mixed.until, [mixed.prizes.until, mixed.cash.until].sort()[1]);
+  // A win that still needs a value keeps the headline asking for it, cash hold or not.
+  const asking = standing([...six, win("2026-12-22", null, "now", { id: "open" })], today);
+  assert.equal(asking.headline, "needs-value");
+  assert.equal(asking.until, asking.cash.until);
+  // Another station's prizes count toward neither rule.
+  assert.equal(standing(six.map((w) => ({ ...w, station: "other" })), today).headline, "clear");
+});
+
+test("the numbers kept for when no board has ever loaded are the board's own", () => {
+  assert.deepEqual(Object.keys(FALLBACK_PHONES), ["now", "knci", "mix"]);
+  for (const source of [live, board]) {
+    for (const [id, phone] of Object.entries(FALLBACK_PHONES)) {
+      assert.equal(source.phones[id].tel, phone.tel, id);
+      assert.equal(source.phones[id].name, phone.name, id);
+      assert.equal(source.phones[id].show, phone.show, id);
+      assert.equal(Boolean(source.phones[id].text), phone.text, id);
+    }
+  }
+  assert.deepEqual(Object.values(FALLBACK_PHONES).map((phone) => phone.tel), ["+19168661005", "+18008501051", "+19169999696"], "the verified list, and nothing else");
+  assert.equal(cleanBoard({ phones: FALLBACK_PHONES, contests: [], windows: [] }).skipped, 0);
+});
+
+test("entries closed, names still read: the last day on the air comes from the board and nowhere else", () => {
+  const cash = board.contests.find((c) => c.id === "cash");
+  const calls = board.windows.find((w) => w.id === "cash-calls");
+  assert.equal(cash.closes, "2027-03-12");
+  assert.equal(calls.to, "2027-03-30");
+  // Before the deadline, and on it, entries are open and there is nothing more to say.
+  assert.equal(onAirThrough(board, cash, "2027-03-01"), null);
+  assert.equal(onAirThrough(board, cash, "2027-03-12"), null);
+  // After it, while names are still read.
+  assert.equal(onAirThrough(board, cash, "2027-03-13").date, "2027-03-30");
+  assert.equal(onAirThrough(board, cash, "2027-03-13").window.id, "cash-calls");
+  assert.equal(onAirThrough(board, cash, "2027-03-30").date, "2027-03-30", "the last day itself still counts");
+  assert.equal(onAirThrough(board, cash, "2027-03-31"), null, "and after it the contest is simply closed");
+  // Only a confirmed window of the same contest, with an end date, counts.
+  const with_ = (changes) => ({ ...board, windows: [{ ...calls, ...changes }] });
+  assert.equal(onAirThrough(with_({ confirmed: false }), cash, "2027-03-13"), null);
+  assert.equal(onAirThrough(with_({ contestId: "other" }), cash, "2027-03-13"), null);
+  assert.equal(onAirThrough(with_({ to: null }), cash, "2027-03-13"), null, "no end date on the board, no date on the page");
+  assert.equal(onAirThrough({ ...board, windows: [calls, { ...calls, id: "later", to: "2027-04-02" }] }, cash, "2027-03-13").date, "2027-04-02", "the latest of several");
+  // A contest the board does not confirm is never spoken for.
+  assert.equal(onAirThrough(board, { ...cash, confirmed: false }, "2027-03-13"), null);
 });
 
 test("a win with no value cannot start a clock", () => {
@@ -779,8 +876,8 @@ test("a preview moment is used only when it is a plain date or time between 2020
 
 test("phone numbers, clock times and waits are marked to stay on one line, and no word is changed", () => {
   const kept = (text) => keepRuns(text).filter((part) => part.keep).map((part) => part.text);
-  assert.deepEqual(kept(`This window runs until about ${sayTime(8 * 60 + 15)}. Call opens your dialer.`), ["8:15 AM."]);
-  assert.deepEqual(kept("Board last checked Thursday, December 24 at 9:40 PM."), ["9:40 PM."]);
+  assert.deepEqual(kept(`The desk shows this until about ${sayTime(8 * 60 + 15)}. Call puts the number in your phone.`), ["8:15 AM."]);
+  assert.deepEqual(kept("Contests last checked Thursday, December 24 at 9:40 PM."), ["9:40 PM."]);
   assert.deepEqual(kept("About 8 AM, 10 AM and 2 PM"), ["8 AM", "10 AM", "2 PM"]);
   assert.deepEqual(kept("Call (916) 866-1005. Or 1-800-850-1051, or 916-999-9696."), ["(916) 866-1005", "1-800-850-1051", "916-999-9696"]);
   assert.deepEqual(kept("Concert tickets started a 90-day wait."), ["90-day"]);

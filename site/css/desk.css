@@ -37,7 +37,9 @@
   --warm-white: #f9f5ee;
   --linen: #e3d9c8;
   --oat: #cbbda4;
-  --stone: #5f564b;
+  /* The second ink. It is the quiet voice, but she reads it to act, often outdoors, so on
+     every ground it stands at 7 to 1 or better against what is behind it. */
+  --stone: #524a40;
   --walnut: #33241a;
   --moss: #39432f;
   --brass: #a07f3e;
@@ -64,14 +66,16 @@
   --on-accent: #f4efe5;
   --detail: var(--brass-ink);
   --flower: var(--brass);
-  --field-line: #857a6b;
+  /* A field's edge has to be found before the field can be tapped: 4.5 to 1 against the
+     ground around it, on the page and on the linen band alike. Still one hairline. */
+  --field-line: #665c4f;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2333241a' stroke-width='1.3'/%3E%3C/svg%3E");
   --plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 8h16M8 0v16' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
   --minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M0 8h16' stroke='%23000' stroke-width='1.1'/%3E%3C/svg%3E");
 
   --dial-bg: var(--moss);
   --dial-ink: #f4efe5;
-  --dial-ink-2: #cdd1bd;
+  --dial-ink-2: #d7d8c7;
   --dial-rule: #6c7560;
   --dial-accent: #f4efe5;
   --dial-on-accent: #2b3423;
@@ -136,12 +140,12 @@
     --on-fill: var(--espresso);
     --detail: var(--brass-lit);
     --flower: #b08f55;
-    --field-line: #8d8170;
+    --field-line: #a39784;
     --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23eadfcd' stroke-width='1.3'/%3E%3C/svg%3E");
 
     --dial-bg: var(--charcoal);
     --dial-ink: var(--parchment);
-    --dial-ink-2: var(--dusk);
+    --dial-ink-2: #c1b4a0;
     --dial-rule: #62584e;
     --dial-accent: var(--brass-lit);
     --dial-on-accent: #1c1613;
@@ -253,10 +257,32 @@ li:focus {
   border: 0;
 }
 
-/* A date or a time that stays in one piece: it moves to the next line whole. Only when it
-   is wider than the column, at the very largest text sizes, does it break inside. */
+/* A phone number, a clock time or "90-day" stays in one piece, and the comma or full stop
+   after it stays with it. */
 .nb {
+  white-space: nowrap;
+}
+/* A whole date is longer, and its full stop is inside it. It moves to the next line whole,
+   and breaks inside only when it is wider than the column. */
+.status-until .nb,
+.next-when .nb,
+.todo .nb {
   display: inline-block;
+  white-space: normal;
+}
+/* At the very largest text sizes a phone number is wider than a phone's column. There it may
+   break inside rather than run off the screen. */
+@container desk (max-width: 10.5rem) {
+  .nb {
+    display: inline-block;
+    white-space: normal;
+  }
+}
+/* A clock time in the agenda is short enough never to need breaking, and set this way the
+   comma after it cannot be left to start the next line. */
+.agenda-time .nb {
+  display: inline;
+  white-space: nowrap;
 }
 
 .skip {
@@ -439,6 +465,13 @@ section {
   padding-top: 0.9rem;
   border-top: 0;
 }
+/* Notices held back until after a live band do not hang from the masthead, so the first
+   one keeps a hairline of its own above it, a step clear of the band. */
+#notices-after .notice:first-child {
+  margin-top: var(--s-5);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--rule-strong);
+}
 /* A link inside a notice is as tall to the thumb as a button. */
 .notice a {
   padding-block: max(0.95rem, 16px);
@@ -564,7 +597,8 @@ section {
 .count-u {
   font-family: var(--serif);
   font-style: italic;
-  font-size: min(1.2rem, 4.7vw);
+  /* Follows her text size like the words around it. The groups wrap when they must. */
+  font-size: min(1.2rem, 1.2 * var(--rem-cap));
   color: var(--ink-2);
 }
 .next-tip {
@@ -598,11 +632,16 @@ section {
   background: var(--dial-bg);
   color: var(--ink);
 }
+/* Above the first Call button the band's spacing is capped by the screen. Her text size
+   makes the words bigger; it should not also push the button off the first screen. */
 .today.is-live {
-  padding-top: var(--s-6);
+  padding-top: min(var(--s-6), 10vw);
 }
 .label-live {
   gap: var(--s-3);
+  margin-bottom: min(var(--s-5), 6vw);
+  font-size: 0.875rem;
+  letter-spacing: 0.16em;
   color: var(--ink);
 }
 .label-live::after {
@@ -628,19 +667,153 @@ section {
   text-wrap: balance;
 }
 .live-rest {
-  margin-top: var(--s-4);
+  margin-top: min(var(--s-4), 4vw);
   font-size: var(--f-1);
-  line-height: 1.4;
+  line-height: 1.32;
+}
+/* On a hold she may decide not to call. The line that says to call anyway is the second
+   thing she reads: the page's full ink, heavier than the sentence above it, between two
+   brass hairlines. */
+.live-hold {
+  margin-top: min(var(--s-4), 4vw);
+  padding-block: max(var(--s-2), 8px);
+  border-block: 1px solid var(--brass-lit);
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
 }
 .live-phones {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-5);
-  margin-top: var(--s-6);
+  margin-top: min(var(--s-6), 8vw);
 }
 .live-phones .phone + .phone {
   padding-top: var(--s-5);
   border-top: 1px solid var(--rule);
+}
+
+/* A call that lists several stations. Her name has just been read and she has minutes, so
+   each station is one button the width of the column that names it in the largest words
+   the button holds. Under it, one quiet line: the number to read, and at the far end the
+   link that copies it, beside the number and never above the next button. */
+.live-calls {
+  gap: max(var(--s-3), 12px);
+}
+.live-call {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.live-call-btn {
+  min-height: max(56px, min(3.5rem, 15vw));
+  padding: 0.25rem min(0.875rem, 3.6vw);
+  /* Set to the column, so the longest station name stays on one line. When her text is
+     larger than that, the name is never smaller than the page's words, and takes two lines. */
+  font-size: max(min(1.4rem, 6.3vw), min(1.0625rem, 9vw));
+  letter-spacing: 0;
+  line-height: 1.1;
+  font-variant-numeric: lining-nums;
+}
+.live-call-btn + .live-call-btn {
+  margin-top: var(--s-2);
+}
+.live-call-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: max(var(--s-2), 8px);
+  min-height: 48px;
+}
+.live-call-number {
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-user-select: all;
+  user-select: all;
+}
+.live-call-line .link {
+  min-height: 48px;
+  font-size: var(--f-small);
+}
+/* The Call buttons are the only filled buttons in the band. */
+.today.is-live .status-aside .btn {
+  background: transparent;
+  border-color: currentColor;
+  color: var(--ink);
+}
+
+/* The band closes up above the buttons, so they are on the first screen, in two cases:
+   a short screen (a small phone, or any phone with the browser's bars showing), and text
+   she has set larger than usual, measured as a page fewer than twenty of her ems wide.
+   The two blocks hold the same rules. */
+@media (max-height: 760px) {
+  /* The masthead's own room stops growing with her text size. */
+  .masthead {
+    padding-top: calc(env(safe-area-inset-top) + min(var(--s-4), 16px));
+    padding-bottom: min(var(--s-3), 12px);
+  }
+  .today.is-live {
+    padding-top: 27px;
+  }
+  .label-live {
+    margin-bottom: min(var(--s-3), 2.7vw);
+  }
+  .live-head {
+    font-size: min(10vw, 3.6rem);
+  }
+  .live-rest {
+    margin-top: min(var(--s-3), 2.4vw);
+    font-size: 1.0625rem;
+    line-height: 1.3;
+  }
+  .live-hold {
+    margin-top: min(var(--s-3), 2.4vw);
+    padding-block: 6px;
+    line-height: 1.25;
+  }
+  .live-phones {
+    margin-top: min(var(--s-4), 3.2vw);
+  }
+  .live-calls {
+    gap: 8px;
+  }
+  .live-call-btn {
+    min-height: 56px;
+  }
+}
+@container desk (max-width: 20rem) {
+  /* The masthead's own room stops growing with her text size. */
+  .masthead {
+    padding-top: calc(env(safe-area-inset-top) + min(var(--s-4), 16px));
+    padding-bottom: min(var(--s-3), 12px);
+  }
+  .today.is-live {
+    padding-top: 27px;
+  }
+  .label-live {
+    margin-bottom: min(var(--s-3), 2.7vw);
+  }
+  .live-head {
+    font-size: min(10vw, 3.6rem);
+  }
+  .live-rest {
+    margin-top: min(var(--s-3), 2.4vw);
+    font-size: 1.0625rem;
+    line-height: 1.3;
+  }
+  .live-hold {
+    margin-top: min(var(--s-3), 2.4vw);
+    padding-block: 6px;
+    line-height: 1.25;
+  }
+  .live-phones {
+    margin-top: min(var(--s-4), 3.2vw);
+  }
+  .live-calls {
+    gap: 8px;
+  }
+  .live-call-btn {
+    min-height: 56px;
+  }
 }
 .live-until {
   margin-top: var(--s-5);
@@ -731,7 +904,8 @@ section {
 }
 /* When Today is the live band, this section no longer shares its ground, so it takes
    the same room above its label as every other section. */
-.today.is-live + .coming {
+.today.is-live + .coming,
+.today.is-live + .notices + .coming {
   padding-top: var(--s-7);
 }
 .agenda-empty {
@@ -764,10 +938,12 @@ section {
   letter-spacing: -0.02em;
   font-variant-numeric: lining-nums;
 }
+/* Small capitals she has to read to act (the weekday, "unconfirmed", "on the air now") are
+   set a size up from the section labels, with the tracking eased to suit. */
 .agenda-dow {
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 650;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-2);
 }
@@ -827,9 +1003,9 @@ section {
   align-items: center;
   gap: var(--s-2);
   margin-bottom: var(--s-1);
-  font-size: min(0.72rem, 6vw);
+  font-size: min(0.875rem, 7.4vw);
   font-weight: 650;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-2);
 }
@@ -1185,6 +1361,10 @@ section {
   margin-top: var(--s-1);
   border-top: 0;
 }
+/* A tick box and the fold under it are two different taps: a clear step between them. */
+.check + .fold-entry {
+  margin-top: max(var(--s-3), 12px);
+}
 .fold-entry > summary {
   justify-content: flex-start;
   gap: 0.55rem;
@@ -1234,10 +1414,13 @@ section {
 .wins {
   background: var(--bg-band);
   --rule: #bfb096;
+  /* Linen is a step darker than the page, so the second ink is a step darker here too. */
+  --ink-2: #49423a;
 }
 @media (prefers-color-scheme: dark) {
   .wins {
     --rule: #615446;
+    --ink-2: #c1b4a0;
   }
 }
 /* Set to break by sense: "About 30 Disneyland tickets / and a stack of concert tickets /
@@ -1279,6 +1462,11 @@ section {
 .year-rule {
   margin-top: var(--s-2);
   font-size: var(--f-small);
+  color: var(--ink-2);
+}
+/* Last year's total, kept in sight until this year has one of its own. */
+.year-last {
+  margin-top: var(--s-2);
   color: var(--ink-2);
 }
 .wins-add {
@@ -1432,6 +1620,12 @@ section {
   outline-offset: 0;
   border-color: var(--accent);
 }
+/* The field the form could not take: a second hairline of ink inside the first, so its edge
+   is twice as heavy without the field changing size. No red; the words under it say why. */
+#winform [aria-invalid="true"] {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
 .field input::-webkit-date-and-time-value {
   text-align: left;
 }
@@ -1482,6 +1676,17 @@ section {
   column-gap: var(--s-6);
   margin-top: var(--s-2);
 }
+/* What the last tap did. It is empty until then, and takes no room. */
+.backup-note {
+  margin-top: var(--s-2);
+  padding-block: var(--s-3);
+  border-block: 1px solid var(--rule-strong);
+}
+.backup-tip {
+  margin-top: var(--s-3);
+  font-size: var(--f-small);
+  color: var(--ink-2);
+}
 
 /* ---- 6 and 7. Cheat sheet, setup ---------------------------------------- */
 
@@ -1531,6 +1736,9 @@ section {
 .source-links {
   font-size: var(--f-small);
 }
+.source-links li + li {
+  margin-top: max(var(--s-2), 8px);
+}
 
 /* ---- alerts: the feed's address, and the words after a calendar file ------ */
 
@@ -1543,13 +1751,18 @@ section {
   user-select: all;
 }
 /* The desk's own address is there to be read off the phone and typed, so it is set in full
-   ink and never broken: a line that ends at a hyphen leaves her wondering what to type.
-   Its size is capped by the screen, so its 38 characters stay on one line at any text size. */
+   ink and it grows with her text size. It is too long for one line of a phone at a size she
+   can read, so it is set as two: the measure is just wider than "provokedcomet224.github.io/"
+   (13.56em) and narrower than one letter more (14.09em), which puts the break after the
+   slash. Left to itself a browser breaks after the hyphen, and a line that ends at a hyphen
+   leaves her wondering what to type. The size stops where that first line fills the column. */
 #computer .feed-address {
-  font-size: min(1.15rem, 4.7vw);
+  max-width: 13.8em;
+  font-size: min(1.15rem, 6.3vw);
   font-weight: 600;
   letter-spacing: 0.01em;
   font-variant-ligatures: none;
+  line-break: anywhere;
   color: var(--ink);
 }
 .hold-note {
@@ -1688,6 +1901,9 @@ section {
    runs on one line and the card starts higher, which brings Call, Text and Copy onto the
    screen with it. Only the single column gets this; the spread below puts its own back. */
 @media (orientation: landscape) and (max-height: 480px) {
+  .live-head {
+    font-size: min(2.1rem, 6.4vw);
+  }
   .dial {
     padding-top: var(--s-6);
   }
@@ -1775,7 +1991,7 @@ section {
     font-size: min(6.5rem, 7.4vw);
   }
   .count-u {
-    font-size: min(1.7rem, 2vw);
+    font-size: 1.7rem;
   }
 
   /* Live: the stations' numbers side by side, a hairline between them. */
@@ -1817,6 +2033,23 @@ section {
   }
   .live-phones .phone-label {
     align-self: end;
+  }
+  /* Several stations: three buttons in a row, each over its number. At a computer she reads
+     the number and dials it by hand, so the number is set in the serif, a size up. */
+  .live-calls {
+    column-gap: var(--s-5);
+    row-gap: var(--s-4);
+  }
+  .live-call-btn {
+    min-height: 3.75rem;
+    font-size: min(1.4rem, 1.85vw);
+  }
+  .live-call-number {
+    font-family: var(--serif);
+    font-size: 1.5rem;
+  }
+  .live-call-line {
+    margin-top: var(--s-1);
   }
 
   /* Coming up and the board: the sentence stays in view on the left while the list runs on the right. */
@@ -1871,6 +2104,10 @@ section {
   }
   .phone-big .phone-number {
     font-size: min(7rem, 8.6vw);
+  }
+  /* On a computer the address has room for its one line. */
+  #computer .feed-address {
+    max-width: none;
   }
   /* A short, wide window keeps the spread's dial card, not the sideways phone's. */
   .dial {

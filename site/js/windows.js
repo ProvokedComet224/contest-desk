@@ -105,6 +105,16 @@ export function cleanBoard(raw) {
   };
 }
 
+/**
+ * The three stations' numbers, for the one case where no board has ever loaded on this
+ * phone. They are the verified numbers, and a test holds them to site/board.json.
+ */
+export const FALLBACK_PHONES = {
+  now: { name: "Now 100.5", tel: "+19168661005", show: "(916) 866-1005", use: "Call and text line", text: true },
+  knci: { name: "New Country 105.1", tel: "+18008501051", show: "1-800-850-1051", use: "Cash contest callback line", text: false },
+  mix: { name: "Mix 96", tel: "+19169999696", show: "(916) 999-9696", use: "Cash contest callback line", text: false },
+};
+
 export const isConfirmed = (win) => win.confirmed === true;
 export const isRange = (win) => !Array.isArray(win.times);
 
@@ -241,6 +251,21 @@ export function sayDays(win) {
   const words = days.map((d) => names[d]);
   if (words.length <= 1) return words.join("");
   return `${words.slice(0, -1).join(", ")} and ${words[words.length - 1]}`;
+}
+
+/**
+ * For a contest whose entry deadline has passed: the last day one of its confirmed on-air
+ * windows still runs, when that day has not passed, with the window it belongs to.
+ * Returns { date, window } or null. Both dates come from the board; nothing is worked out.
+ */
+export function onAirThrough(board, contest, today) {
+  if (contestStatus(contest, today).state !== "closed") return null;
+  let best = null;
+  for (const win of board.windows || []) {
+    if (!isConfirmed(win) || win.contestId !== contest.id || !win.to || win.to < today) continue;
+    if (!best || win.to > best.date) best = { date: win.to, window: win };
+  }
+  return best;
 }
 
 /**

@@ -67,13 +67,23 @@ export function isUndated(win, today) {
   return winDay(win, today) === null;
 }
 
+/**
+ * The day a wait counted in months ends. It ends on the same day of the month it began.
+ * Where that month is too short to have such a day (six months from August 31), the wait
+ * ends the day after that month does, March 1, and never a day early.
+ */
+export function waitEnd(day, months) {
+  const end = addMonths(day, months);
+  return Number(end.slice(8)) < Number(day.slice(8)) ? addDays(end, 1) : end;
+}
+
 /** The first day she can win again after this win, or null when the value is unknown. */
 export function clearDate(win, today) {
   if (!hasValue(win)) return null;
   const day = winDay(win, today);
   if (!day) return null;
   const tier = tierFor(win.value);
-  return tier.days ? addDays(day, tier.days) : addMonths(day, tier.months);
+  return tier.days ? addDays(day, tier.days) : waitEnd(day, tier.months);
 }
 
 /**
@@ -100,7 +110,7 @@ export function eligibility(wins, today) {
     }
     if (!hasValue(win)) {
       // Without a value this win could carry any wait up to the longest one.
-      if (addMonths(day, LONGEST_WAIT_MONTHS) > today) unknown.push(win);
+      if (waitEnd(day, LONGEST_WAIT_MONTHS) > today) unknown.push(win);
       continue;
     }
     const until = clearDate(win, today);
@@ -159,6 +169,28 @@ export function cashRule(wins, today) {
   }
   if (unknown.length) return { state: "needs-value", total, unknown, undated };
   return { state: "clear", total, unknown, undated };
+}
+
+/**
+ * Both rules at once, for Today's headline.
+ *   headline  "hold" when a prize wait holds her, "cash-hold" when no prize wait does but
+ *             the cash contest's rule does, otherwise "needs-value" or "clear"
+ *   until     the later of the two hold dates, or null when neither rule holds her
+ *   prizes    what eligibility() says
+ *   cash      what cashRule() says when it holds her, otherwise null
+ * Pass `withCash` false when the board has no cash contest, and its rule is left out.
+ */
+export function standing(wins, today, withCash = true) {
+  const prizes = eligibility(wins, today);
+  const rule = withCash ? cashRule(wins, today) : null;
+  const cash = rule && rule.state === "hold" ? rule : null;
+  const dates = [prizes.state === "hold" ? prizes.until : null, cash ? cash.until : null].filter(Boolean).sort();
+  return {
+    headline: prizes.state === "clear" && cash ? "cash-hold" : prizes.state,
+    until: dates.length ? dates[dates.length - 1] : null,
+    prizes,
+    cash,
+  };
 }
 
 /** Prize total for one calendar year, across every station she logs. */

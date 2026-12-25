@@ -91,10 +91,17 @@ Rules that hold everywhere:
 1. **Every fact needs a station source.** A contest record carries the `https` address of the station page or rules document a fact came from, and a short word-for-word quote.
 2. **Never guess.** A detail the station does not state is `null`, and the desk shows "Details on the station's page". A window whose times are not confirmed has `"confirmed": false`, and the desk never counts down to it.
 3. A phone number is shown only if it is in the verified list in `CONTRACT.md` or appears word for word on the station's page.
-4. To fix a contest by hand, edit its record in `data/contests/`, then run `npm run pipeline -- build`, `npm run calendar` and `npm test`.
+4. To fix a contest by hand, run `npm run pipeline -- fetch`, correct its record in `data/contests/`, run `npm run pipeline -- accept <station> <slug>` to tie the record to the page as it now reads, then `npm run pipeline -- build`, `npm run calendar` and `npm test`.
 5. The update only ever sends plain read requests to the three stations, at most one a second.
 
 The extraction step in `refresh.yml` needs a repository secret, named in that file. Without it the update still refreshes titles, links and status. The secret lasts one year: renew it each December.
+
+What a run does when things go wrong:
+
+- **A station cannot be read.** Its contests, on-air times and records stay exactly as last published, the desk says which station could not be checked, and the last-checked time does not move. It moves only on a run that read all three stations.
+- **A station saves a contest page again.** The checked facts stand only if the page still links the same rules file, still carries every line the record quotes, and names exactly the same numbers, days, times, months and change-of-plan words as when it was checked. Otherwise the contest drops to Unconfirmed, its on-air times and alerts are set aside, and the reason is written into the "needs review" issue. Fix it as in rule 4.
+- **A run fails.** Nothing is published and the desk keeps its last good contests. The issue "Contest desk: the daily update failed" is opened with a link to the run, and the next run that works closes it.
+- **Nothing changed.** The run still commits the time of the check, which also keeps the schedule alive.
 
 The desk picks up a new board the next time it is opened with a connection. Offline, it shows the last board it saved.
 
@@ -123,7 +130,7 @@ Station names are written as plain text. No station logos, artwork or brand colo
 
 ## If the daily update stops
 
-GitHub turns off scheduled workflows in a public repository after 60 days with no activity in the repository. Nothing is deleted, the schedule simply stops running, and the desk will start to say "This board may be out of date". GitHub sends an email shortly before it happens.
+GitHub turns off scheduled workflows in a public repository after 60 days with no activity in the repository. Nothing is deleted, the schedule simply stops running, and the desk will start to say "These contests may be out of date". GitHub sends an email shortly before it happens.
 
 To turn it back on, either:
 

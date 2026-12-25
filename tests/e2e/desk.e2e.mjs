@@ -551,7 +551,8 @@ describe("source", () => {
     const dial = /<div id="dial-body">([\s\S]*?)<\/div>/.exec(html);
     assert.ok(dial, "index.html has #dial-body");
     assert.match(dial[1], /<a [^>]*href="tel:\+19168661005"[^>]*>\(916\) 866-1005<\/a>/, "the static dial card holds the Now 100.5 number as a call link");
-    for (const href of [...html.matchAll(/href="((?:tel|sms):[^"]*)"/g)].map((m) => m[1])) assert.equal(href, "tel:+19168661005", "the only phone link written into index.html");
+    // The other two stations are there too, for the day no board has ever loaded. Nothing else, and no sms: link.
+    assert.deepEqual([...html.matchAll(/href="((?:tel|sms):[^"]*)"/g)].map((m) => m[1]), NUMBERS.map((number) => `tel:${number}`), "the only phone links written into index.html are the three verified numbers");
   });
 
   test("2d. the worker as committed is the un-stamped one, and its list matches the site folder", () => {
@@ -627,6 +628,15 @@ for (const engine of ENGINES) {
         assert.match(await text(page, "#dial-body"), /\(916\) 866-1005/);
         assert.equal(await page.locator("h1").count(), 1);
         assertPhoneLinks(await phoneLinks(page), "fallback board");
+        // With no board ever saved, the desk does not claim to know what is on, and all three numbers are there.
+        const today = await text(page, "#today-body");
+        assert.match(today, /The desk cannot tell what is on right now\. The station numbers below are still right\./);
+        assert.doesNotMatch(today, /Nothing with a confirmed time/);
+        assert.doesNotMatch(await text(page, "#coming-body"), /No on-air time the desk is sure of|Nothing with a confirmed time/);
+        assert.match(await text(page, "#notices"), /The station numbers below are still right\./);
+        assert.deepEqual(await page.$$eval('#dial-body a[href^="tel:"]', (links) => links.map((a) => a.getAttribute("href"))), NUMBERS.map((number) => `tel:${number}`), "the dial card carries all three stations");
+        const dial = await text(page, "#dial-body");
+        for (const station of Object.values(STATIONS)) assert.ok(dial.includes(station.name) && dial.includes(station.show), `${station.name} and its number are on the dial card`);
       } finally {
         await context.close();
       }
@@ -703,18 +713,20 @@ for (const engine of ENGINES) {
         assert.equal(page.url(), urlBefore);
         assert.equal(await winRows(page).count(), 2);
 
-        // Return on the phone keyboard saves from the first field as well.
+        // Return in an earlier field moves on to the next one and saves nothing.
         await page.locator("[data-add]").click();
         assert.equal(await page.locator('#winform [name="value"]').getAttribute("inputmode"), "decimal", "the dollars field brings up the number keypad");
-        for (const name of ["prize", "year", "value"]) {
+        for (const [name, hint] of [["prize", "next"], ["year", "next"], ["value", "done"]]) {
           assert.equal(await page.locator(`#winform [name="${name}"]`).getAttribute("autocomplete"), "off", name);
-          assert.equal(await page.locator(`#winform [name="${name}"]`).getAttribute("enterkeyhint"), "done", name);
+          assert.equal(await page.locator(`#winform [name="${name}"]`).getAttribute("enterkeyhint"), hint, name);
         }
         await fillForm(page, { prize: "Zoo passes" });
         await page.locator('#winform [name="prize"]').press("Enter");
-        await page.waitForSelector("#winform", { state: "detached" });
-        assert.equal(page.url(), urlBefore);
-        assert.equal(await winRows(page).count(), 3);
+        await page.waitForTimeout(200);
+        assert.equal(await page.locator("#winform").count(), 1, "the form is still open");
+        assert.equal(await page.evaluate(() => document.activeElement?.name), "station", "and she is in the next field");
+        assert.equal(await winRows(page).count(), 2);
+        await page.locator("#winform [data-cancel]").click();
 
         await page.waitForTimeout(300);
         assert.deepEqual(offOrigin(log), [], "requests that left this origin");
@@ -1086,7 +1098,7 @@ for (const engine of ENGINES) {
       // Each tier, and wins that do not count.
       const cases = [
         [[win("w", "Concert tickets", "now", "2026-12-10", 100)], "On hold until January 9, 2027.", "$100 is 30 days"],
-        [[win("w", "Concert tickets", "knci", "2026-08-31", 500)], "On hold until February 28, 2027.", "$500 is 6 months, clamped"],
+        [[win("w", "Concert tickets", "knci", "2026-08-31", 500)], "On hold until March 1, 2027.", "$500 is 6 months; February has no 31st, so the day after it ends"],
         [[win("w", "Concert tickets", "mix", "2026-12-10", 1000)], "On hold until December 10, 2027.", "$1,000 is 12 months"],
         [[win("w", "Concert tickets", "other", "2026-12-10", 1000)], "Clear to win.", "another station's prize starts no wait"],
         [[win("w", "Concert tickets", "now", "2026-11-24", 100)], "Clear to win.", "a 30-day wait that ended today"],
@@ -1112,6 +1124,23 @@ for (const engine of ENGINES) {
       } finally {
         await context.close();
       }
+      // Only the cash rule holds her: six $100 prizes, every 30-day wait over. Today must not say "Clear to win."
+      const six = ["2026-10-30", "2026-11-02", "2026-11-05", "2026-11-10", "2026-11-15", "2026-11-20"].map((date, i) => win(`c-${i}`, "Movie passes", "now", date, 100));
+      const only = await open(browser, { at: QUIET, stored: stateWith(six) });
+      try {
+        assert.equal(await headline(only.page), "On hold for the cash contest until Wednesday, December 30.");
+        assert.equal(await only.page.locator("#today").getAttribute("data-state"), "hold");
+        assert.equal(squash(await only.page.locator("#today-head .status-until").textContent()), "until Wednesday, December 30.", "the date is set the way the prize wait's is");
+        const today = await text(only.page, "#today-body");
+        assert.doesNotMatch(today, /Clear to win|Nothing in your wins list is holding you back/);
+        assert.equal(today.match(/You have logged \$600 from these three stations in the last 60 days, and the rule draws its line at \$600\./g).length, 1, "why, said once");
+        assert.doesNotMatch(today, /Cash contest: on hold/, "the line under it is not a second copy");
+        assert.equal(await only.page.locator('#today-body [data-hold="cash"][data-until="2026-12-30"]').count(), 1, "the day is still offered for her calendar");
+        assert.match(await text(only.page, "#c-cash"), /Cash contest: on hold until Wednesday, December 30/, "the board card still says it");
+        assert.deepEqual(only.log.page, []);
+      } finally {
+        await only.context.close();
+      }
     });
 
     // 7 ----------------------------------------------------------------------
@@ -1131,6 +1160,14 @@ for (const engine of ENGINES) {
         assert.equal(await page.evaluate(() => document.activeElement?.name), "prize", "focus goes to the field that is wrong");
         const marked = () => page.$$eval("#winform [aria-invalid]", (fields) => fields.map((field) => `${field.name}:${field.getAttribute("aria-invalid")}:${field.getAttribute("aria-describedby")}`));
         assert.deepEqual(await marked(), ["prize:true:form-error"], "and that field is marked, and tied to the words that say why");
+        const errorAfter = () => page.evaluate(() => document.getElementById("form-error").previousElementSibling?.querySelector("input, select")?.name);
+        assert.equal(await errorAfter(), "prize", "the words sit right under the field they are about");
+        assert.equal(await page.locator("#winform").getAttribute("aria-labelledby"), "winform-head", "the form has a name");
+        assert.deepEqual(await page.$$eval('#winform [aria-required="true"]', (fields) => fields.map((field) => field.name)), ["prize", "date"]);
+        assert.equal(await page.locator('#winform [name="value"]').getAttribute("aria-labelledby"), "value-label");
+        assert.equal(squash(await page.locator("#value-label").textContent()), "Value in dollars", "the value field is named by its label alone");
+        assert.equal(await page.locator('#winform [name="value"]').getAttribute("aria-describedby"), "value-hint", "and its help is tied to it as a description");
+        assert.equal(squash(await page.locator("#value-hint").textContent()), "What the prize is worth. Use the station's figure if you have it. It sets how long you wait. Leave it blank if you don't know yet. The desk will not guess.");
         assert.equal(squash(await page.locator("#winform .winform-head").textContent()), "Add a win");
         await page.locator('#winform [name="prize"]').pressSequentially("C");
         assert.deepEqual(await marked(), [], "the mark comes off as soon as she changes the field");
@@ -1150,7 +1187,9 @@ for (const engine of ENGINES) {
         await fillForm(page, { value: "-5" });
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /number/i, "negative value");
-        assert.deepEqual(await marked(), ["value:true:form-error"], "only the field at fault is marked");
+        assert.deepEqual(await marked(), ["value:true:form-error value-hint"], "only the field at fault is marked, and it keeps its help");
+        assert.equal(await errorAfter(), "value");
+        assert.equal(await page.locator("#form-error").count(), 1, "there is one error line, and it moves");
         await fillForm(page, { value: "99999999999999999999999" });
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /\$1,000,000 or less/, "a value past a million dollars is refused");
@@ -1158,6 +1197,8 @@ for (const engine of ENGINES) {
         await submitForm(page);
         assert.match(await text(page, "#form-error"), /too far back/i, "a date before 1950 is refused");
         assert.deepEqual(await marked(), ["date:true:form-error"]);
+        assert.equal(await errorAfter(), "date");
+        assert.equal(await page.locator('#winform [name="value"]').getAttribute("aria-describedby"), "value-hint", "the value field keeps its help once its mark comes off");
         await fillForm(page, { date: "2026-11-02", value: "-5" });
         await submitForm(page);
         assert.equal(await page.locator("#form-error").getAttribute("role"), "alert");
@@ -1237,6 +1278,21 @@ for (const engine of ENGINES) {
         assert.match(body, /in 2026, across 2 wins/);
         assert.match(body, /Form 1099 when a calendar year's prizes total \$600 or more/);
 
+        // On January 1 the total starts again, and last year's stays in sight until this year has one.
+        const lastYear = [win("y-1", "Concert tickets", "now", "2026-03-02", 80), win("y-2", "Movie passes", "mix", "2026-06-15", 20), win("y-3", "Dinner for two", "knci", "2026-09-01", 15), win("y-4", "Fair tickets", "other", "2026-07-04", 500)];
+        for (const [wins, empty] of [
+          [lastYear, "Nothing is logged for 2027 yet."],
+          [[...lastYear, win("y-5", "Raffle basket", "other", "2027-01-01", 60)], "Nothing from these three stations is logged for 2027 yet."],
+        ]) {
+          const newYear = await open(browser, { at: "2027-01-01T09:00:00-08:00", stored: stateWith(wins) });
+          try {
+            assert.deepEqual(await newYear.page.$$eval("#wins-body .year .year-label", (lines) => lines.map((line) => line.textContent.replace(/\s+/g, " ").trim())), [empty, "In 2026: $115 from these three stations, across 3 wins."]);
+            assert.equal(await newYear.page.locator("#wins-body .year-total").count(), 0, "no big $0");
+          } finally {
+            await newYear.context.close();
+          }
+        }
+
         // What she types is shown as text, never run as markup.
         await addWin(page, { prize: '<img src=x onerror="window.__xss=1"> & "quotes"', date: "2026-03-03", value: "5" });
         assert.equal(await page.evaluate(() => window.__xss), undefined);
@@ -1311,8 +1367,16 @@ for (const engine of ENGINES) {
       });
       try {
         await page.locator("[data-copy-list]").click();
-        await page.waitForFunction(() => /copied|not available/i.test(document.getElementById("wins-note").textContent));
-        assert.match(await text(page, "#wins-note"), /copied/i, "the page says the list is copied");
+        await page.waitForFunction(() => /copied|not available/i.test(document.getElementById("backup-note").textContent));
+        assert.match(await text(page, "#backup-note"), /copied/i, "the page says the list is copied");
+        assert.equal(await page.locator("#backup-note").getAttribute("role"), "status");
+        assert.equal(await page.evaluate(() => document.querySelector(".backup-actions").nextElementSibling.id), "backup-note", "right under the buttons she tapped");
+        assert.equal(await page.evaluate(() => {
+          const box = document.getElementById("backup-note").getBoundingClientRect();
+          return box.top >= 0 && box.bottom <= window.innerHeight;
+        }), true, "and in view");
+        assert.equal(await text(page, ".backup-tip"), "Save a copy after each win. A new phone starts empty.");
+        assert.deepEqual(await page.$$eval(".backup-actions button", (buttons) => buttons.map((button) => button.textContent.trim())), ["Copy my list", "Save a copy", "Bring back a copy"]);
         const copied = isChromium ? await page.evaluate(() => navigator.clipboard.readText()) : await page.evaluate(() => window.__copied.at(-1));
         assert.ok(copied, "something reached the clipboard");
         const lines = copied.split("\n");
@@ -1364,7 +1428,7 @@ for (const engine of ENGINES) {
         assert.deepEqual(exported.wins, SAMPLE_WINS, "the file holds exactly her wins");
         assert.deepEqual(Object.keys(exported).sort(), ["app", "exported", "starters", "v", "wins"], "and nothing else from storage: not the board, not her checkboxes");
         assert.deepEqual(exported.starters, [], "no starter link was ever opened on this phone");
-        assert.match(await text(first.page, "#wins-note"), /contest-desk-wins-2026-12-24\.json/);
+        assert.match(await text(first.page, "#backup-note"), /contest-desk-wins-2026-12-24\.json/);
         assert.deepEqual(offOrigin(first.log), []);
         assert.deepEqual(first.log.page, []);
       } finally {
@@ -1378,7 +1442,7 @@ for (const engine of ENGINES) {
         assert.equal(await winRows(page).count(), 0);
         await page.locator("#import-file").setInputFiles(file);
         await page.waitForFunction(() => document.querySelectorAll('#wins-body [id^="win-"]').length === 3);
-        assert.match(await text(page, "#wins-note"), /Brought in 3 wins/);
+        assert.match(await text(page, "#backup-note"), /Brought in 3 wins/);
         const rows = await winTexts(page);
         assert.match(rows[0], /Concert tickets for two/);
         assert.match(rows[0], /\$250/);
@@ -1388,19 +1452,19 @@ for (const engine of ENGINES) {
         assert.equal(await headline(page), "On hold until March 10, 2027.", "the imported wins drive Today at once");
 
         await page.locator("#import-file").setInputFiles(file);
-        await page.waitForFunction(() => /already here/i.test(document.getElementById("wins-note").textContent));
+        await page.waitForFunction(() => /already here/i.test(document.getElementById("backup-note").textContent));
         assert.equal(await winRows(page).count(), 3, "importing the same file again adds nothing");
         assert.equal((await stored(page)).wins.length, 3);
 
         // The same wins with different ids (a list retyped on another phone) are still recognised.
         const retyped = { ...exported, wins: exported.wins.map((w, i) => ({ ...w, id: `other-${i}` })) };
         await page.locator("#import-file").setInputFiles({ name: "retyped.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(retyped)) });
-        await page.waitForFunction(() => /already here/i.test(document.getElementById("wins-note").textContent));
+        await page.waitForFunction(() => /already here/i.test(document.getElementById("backup-note").textContent));
         assert.equal(await winRows(page).count(), 3);
 
         // A file that is not a backup is refused in words, and changes nothing.
         await page.locator("#import-file").setInputFiles({ name: "holiday.json", mimeType: "application/json", buffer: Buffer.from("not a backup") });
-        await page.waitForFunction(() => /not a Contest Desk backup/i.test(document.getElementById("wins-note").textContent));
+        await page.waitForFunction(() => /not a Contest Desk copy\. Pick the file you saved with Save a copy\./i.test(document.getElementById("backup-note").textContent));
         assert.equal(await winRows(page).count(), 3);
         assert.equal(await page.locator("#import-file").getAttribute("type"), "file");
         assert.deepEqual(fresh.log.page, []);
@@ -1473,12 +1537,12 @@ for (const engine of ENGINES) {
       const fresh = await open(browser, { at: QUIET });
       try {
         await fresh.page.locator("#import-file").setInputFiles({ name: "contest-desk-wins-2026-12-24.json", mimeType: "application/json", buffer: Buffer.from(backup) });
-        await fresh.page.waitForFunction(() => /Brought in/i.test(document.getElementById("wins-note").textContent));
-        const note = await text(fresh.page, "#wins-note");
+        await fresh.page.waitForFunction(() => /Brought in/i.test(document.getElementById("backup-note").textContent));
+        const note = await text(fresh.page, "#backup-note");
         assert.equal(await winRows(fresh.page).count(), 4, `a new phone should get all 4 wins from the backup; the page says "${note}"`);
         // Importing the same backup again still adds nothing.
         await fresh.page.locator("#import-file").setInputFiles({ name: "again.json", mimeType: "application/json", buffer: Buffer.from(backup) });
-        await fresh.page.waitForFunction(() => /already here/i.test(document.getElementById("wins-note").textContent));
+        await fresh.page.waitForFunction(() => /already here/i.test(document.getElementById("backup-note").textContent));
         assert.equal(await winRows(fresh.page).count(), 4);
       } finally {
         await fresh.context.close();
@@ -1599,7 +1663,7 @@ for (const engine of ENGINES) {
         assert.match(await headline(page), /Names are being read/);
         // A clock time and a phone number are each one run that cannot be split across two lines.
         const until = await page.$$eval("#today-body .live-until .nb", (runs) => runs.map((run) => run.textContent));
-        assert.equal(until.length, 1, "the time the window runs until is kept together");
+        assert.equal(until.length, 1, "the time the desk shows this until is kept together");
         assert.match(until[0], /^\d{1,2}(:\d\d)? [AP]M\.$/);
         const inSteps = await page.$$eval("#board-body .steps li .nb", (runs) => runs.map((run) => run.textContent));
         assert.ok(inSteps.includes("(916) 866-1005"), `a number inside a step is kept together; found ${JSON.stringify(inSteps)}`);
@@ -1614,11 +1678,51 @@ for (const engine of ENGINES) {
         assert.deepEqual(links.map((l) => l.href), ["tel:+19168661005", "tel:+18008501051", "tel:+19169999696"]);
         for (const link of links) {
           const station = STATIONS[link.href.slice(4)];
-          assert.ok(link.around.includes(`If ${station.name} read your name`), `${link.href} is labelled with its station: "${link.around}"`);
+          assert.equal(link.name, `Call ${station.name}`, `${link.href} is named for its station`);
+          assert.ok(link.around.startsWith(`Call ${station.name}`), `${link.href} says its station on the button itself: "${link.around}"`);
           assert.ok(link.around.includes(station.show), `${link.href} shows its number as text beside the link: "${link.around}"`);
         }
+        assert.doesNotMatch(await text(page, "#today-body .live"), /read your name/, "the small label is gone: the button says it");
+        // One block a station: the Call button, then the number and its Copy button on one line.
+        const blocks = await page.$$eval("#today-body .live-phones.live-calls > .live-call", (found) => found.map((block) => ({
+          button: block.querySelector("a.btn.live-call-btn").textContent.trim(),
+          number: block.querySelector(".live-call-line .live-call-number").textContent.trim(),
+          copy: block.querySelector(".live-call-line button[data-copy]").getAttribute("aria-label"),
+          copies: block.querySelector(".live-call-line button[data-copy]").getAttribute("data-copy"),
+          words: block.querySelector(".live-call-line button[data-copy]").textContent.trim(),
+        })));
+        assert.deepEqual(blocks, Object.values(STATIONS).map((station) => ({ button: `Call ${station.name}`, number: station.show, copy: `Copy number for ${station.name}`, copies: station.show, words: "Copy number" })));
+        assert.equal(await page.locator("#today-body .live-hold").count(), 0, "with nothing holding her there is no hold line");
+        const until8 = await text(page, "#today-body .live-until");
+        assert.equal(until8, "The desk shows this until about 8:15 AM. Your time to call starts when your name is read. Call puts the number in your phone. You make the call.");
         assert.equal(await page.locator('#today-body a[href^="sms:"]').count(), 0, "a call window offers no text link in Today");
+        // On a hold, the first thing under the headline says to call anyway. The later date is the one given.
+        const standaloneOff = () => Object.defineProperty(navigator, "standalone", { configurable: true, value: false });
+        const heldWins = [win("h-1", "Concert tickets", "now", "2026-12-20", 350), win("h-2", "Theme park passes", "mix", "2026-12-28", 300)];
+        const held = await open(browser, { at: LIVE, stored: stateWith(heldWins), init: standaloneOff });
+        try {
+          assert.equal(await text(held.page, "#today-body .live-hold"), "You are on hold until March 28. If you hear your name, call anyway. The station has the last word.", "Dec 28 plus 90 days; the cash rule would lift sooner");
+          assert.ok(await held.page.evaluate(() => {
+            const line = document.querySelector("#today-body .live-hold");
+            const head = document.getElementById("today-head");
+            const buttons = document.querySelector("#today-body .live-phones");
+            return Boolean(head.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING) && Boolean(line.compareDocumentPosition(buttons) & Node.DOCUMENT_POSITION_FOLLOWING);
+          }), "under the headline and before the buttons");
+          assert.match(await text(held.page, "#today-body .status-aside"), /Theme park passes started a 90-day wait at all three stations\. The station has the last word and may shorten a wait\./, "the fuller note stays below");
+          // In a Safari tab the Home Screen notice moves below the band while it is live.
+          assert.doesNotMatch(await text(held.page, "#notices"), /Home Screen/);
+          assert.match(await text(held.page, "#notices-after"), /First, put this page on your Home Screen\./);
+          assert.ok(await held.page.evaluate(() => {
+            const after = document.getElementById("notices-after");
+            return document.getElementById("today").nextElementSibling === after && after.getAttribute("aria-live") === "polite";
+          }), "straight after Today");
+          assert.match(await text(held.page, "#notices"), /may be out of date/i, "what she must know stays on top");
+          assert.deepEqual(held.log.page, []);
+        } finally {
+          await held.context.close();
+        }
         assert.match(await text(page, "#today-body"), /until about 8:15 AM/);
+        assert.doesNotMatch(await text(page, "#today-body"), /\bwindow\b|dialer/i);
 
         // The countdown is to the next reading, 10 AM.
         const today = await text(page, "#today-body");
@@ -1671,15 +1775,53 @@ for (const engine of ENGINES) {
           await context.close();
         }
       }
+      // After the entry deadline, while names are still read, the card says both. After the last reading it is closed.
+      for (const [at, words] of [
+        ["2027-03-12T12:00:00-08:00", /^Open\. Entries close Friday, March 12\.$/],
+        ["2027-03-15T12:00:00-07:00", /^Entries closed March 12\. Names are read through March 30\.$/],
+        ["2027-03-31T12:00:00-07:00", /^Closed Friday, March 12\.$/],
+      ]) {
+        const { context, page } = await open(browser, { at });
+        try {
+          assert.match(await text(page, "#c-cash [data-status]"), words, at);
+          if (/^2027-03-15/.test(at)) {
+            assert.equal(await page.locator("#c-cash [data-status]").getAttribute("data-status"), "closed");
+            // Names a screen reader would otherwise hear several times over say which contest they belong to.
+            const title = squash(await page.locator("#c-cash .entry-title").textContent());
+            assert.equal(await page.locator("#c-cash .entry-links a").first().getAttribute("aria-label"), `Station page for ${title}`);
+            assert.equal(squash(await page.locator("#c-cash .entry-links a").first().textContent()), "Station page", "the words she sees are unchanged");
+            assert.equal(await page.locator("#c-cash summary").getAttribute("aria-label"), `How to enter: ${title}`);
+            const rules = page.locator("#c-cash .entry-links a", { hasText: "Official rules" });
+            if (await rules.count()) assert.equal(await rules.first().getAttribute("aria-label"), `Official rules for ${title}`);
+            // An agenda date is read out in its natural order, and the large numeral is for the eye only.
+            const date = page.locator("#coming-body .agenda-date").first();
+            assert.equal(squash(await date.locator(".sr").textContent()), "Tuesday, March 16");
+            assert.deepEqual(await date.locator("[aria-hidden=true]").allTextContents(), ["16", "Tue Mar"]);
+          }
+        } finally {
+          await context.close();
+        }
+      }
     });
 
     test("9c. the page goes live by itself while she is looking at it", async () => {
       const { context, page, log } = await open(browser, { at: "2027-01-12T07:54:55-08:00" });
       try {
         assert.equal(await page.locator("#today.is-live").count(), 0, "not live five seconds early");
+        await page.evaluate(() => {
+          window.__said = [];
+          new MutationObserver(() => {
+            const words = document.getElementById("say").textContent;
+            if (words) window.__said.push(words);
+          }).observe(document.getElementById("say"), { childList: true, characterData: true, subtree: true });
+        });
         await page.waitForSelector("#today.is-live", { timeout: 9000 });
         assert.equal(await page.locator('#today-body a[href^="tel:"]').count(), 3);
         assert.equal(await page.locator("h1").count(), 1);
+        // Going on the air is said once to a screen reader, and not again on each tick.
+        await page.waitForFunction(() => window.__said.length > 0);
+        await page.waitForTimeout(2500);
+        assert.deepEqual(await page.evaluate(() => window.__said), ["On the air now. Names are being read about now."]);
         assert.deepEqual(log.page, []);
       } finally {
         await context.close();
@@ -1733,7 +1875,7 @@ for (const engine of ENGINES) {
         try {
           const notices = await text(page, "#notices");
           if (old) {
-            assert.match(notices, /This board may be out of date/, at);
+            assert.match(notices, /These contests may be out of date/, at);
             assert.match(notices, /Thursday, December 24 at 10:05 PM/, "and says when it was last checked");
             assert.doesNotMatch(notices, /!/);
           } else {
@@ -2042,9 +2184,17 @@ for (const engine of ENGINES) {
         assert.equal(await link.isVisible(), true);
         const words = await text(page, "#setup details#alerts");
         assert.match(words, /Remove Alarms/, "the guide names Remove Alarms");
-        assert.match(words, /make sure it is off/i);
+        assert.match(words, /Remove Alarms, if it is listed, should be off\./);
+        assert.match(words, /When it is on, the iPhone drops every alert\./);
         assert.match(words, /Event Alerts/);
-        assert.match(words, /on your iPhone itself/i);
+        assert.match(words, /Do this on your iPhone\./);
+        assert.match(words, /paste it, and tap Subscribe\./, "the by-hand way ends with the tap that finishes it");
+        assert.match(words, /Tap Unsubscribe, then Unsubscribe again\./);
+        assert.ok(await page.evaluate(() => {
+          const link = document.getElementById("alerts-link");
+          const steps = document.querySelector("#alerts ol");
+          return Boolean(link.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING);
+        }), "the button comes before the steps");
         assert.match(words, /Subscribe/);
         assert.match(words, /Add Subscription Calendar/, "and the by-hand way in, for when webcal is blocked");
         assert.match(words, /Nothing about you or your wins/i);
@@ -2160,7 +2310,7 @@ for (const engine of ENGINES) {
         ["a prize wait and the cash contest's rule", HOLD_TWICE, QUIET, "On hold until June 10, 2027.",
           [{ kind: "prizes", until: "2027-06-10", text: "Add June 10, 2027 to my calendar", tag: "BUTTON" }, { kind: "cash", until: "2027-02-09", text: "Add February 9, 2027 to my calendar", tag: "BUTTON" }]],
         // Six $100 prizes in early November: every 30-day wait is over, but they still add up to $600 in 60 days.
-        ["the cash contest's rule alone", sixSmall, QUIET, "Clear to win.",
+        ["the cash contest's rule alone", sixSmall, QUIET, "On hold for the cash contest until Friday, January 1, 2027.",
           [{ kind: "cash", until: "2027-01-01", text: "Add January 1, 2027 to my calendar", tag: "BUTTON" }]],
       ];
       for (const [why, wins, at, head, expected] of cases) {
@@ -2721,8 +2871,10 @@ for (const engine of ENGINES) {
       const { context, page } = await open(browser, { context: { javaScriptEnabled: false }, ready: false });
       try {
         assert.match(await text(page, "#dial-body"), /Now 100\.5 call and text line: \(916\) 866-1005/);
-        assert.deepEqual(await page.$$eval('a[href^="tel:"], a[href^="sms:"]', (links) => links.map((a) => a.getAttribute("href"))), ["tel:+19168661005"]);
-        assert.equal(await page.locator("#dial-body a").isVisible(), true);
+        assert.match(await text(page, "#dial-body"), /New Country 105\.1: 1-800-850-1051/);
+        assert.match(await text(page, "#dial-body"), /Mix 96: \(916\) 999-9696/);
+        assert.deepEqual(await page.$$eval('a[href^="tel:"], a[href^="sms:"]', (links) => links.map((a) => a.getAttribute("href"))), NUMBERS.map((number) => `tel:${number}`));
+        assert.equal(await page.locator("#dial-body a").first().isVisible(), true);
         assert.match(await text(page, "#today-body"), /needs JavaScript/);
       } finally {
         await context.close();
@@ -2818,13 +2970,13 @@ for (const engine of ENGINES) {
         try {
           const first = squash(await page.locator("#coming-body li").first().textContent());
           if (today) {
-            assert.match(first, /^12\s*Tue Jan\s*Today/, `${why}: the first row is today, Tuesday the 12th: "${first}"`);
+            assert.match(first, /^Tuesday, January 12\s*12\s*Tue Jan\s*Today/, `${why}: the first row is today, Tuesday the 12th: "${first}"`);
             assert.match(first, times, `${why}: "${first}"`);
             if (/^About 10 AM/.test(times.source)) assert.doesNotMatch(first, /8 AM/, "the reading that is over is gone");
             if (/^About 4 PM/.test(times.source)) assert.doesNotMatch(first, /noon|2 PM/);
           } else {
             assert.doesNotMatch(await text(page, "#coming-body"), /Today/, `${why}: nothing is left for today`);
-            assert.match(first, /^14\s*Thu Jan/, `${why}: the first row is Thursday the 14th: "${first}"`);
+            assert.match(first, /^Thursday, January 14\s*14\s*Thu Jan/, `${why}: the first row is Thursday the 14th: "${first}"`);
             assert.match(first, times);
             assert.match(await text(page, "#today-body"), /Thursday, January 14, about 8 AM/, "and Today's next reading agrees with it");
           }
@@ -2937,8 +3089,8 @@ for (const engine of ENGINES) {
         await page.locator("[data-import]").focus();
         const backup = JSON.stringify({ app: "contest-desk", v: 1, wins: [win("x-1", "Movie passes", "mix", "2026-11-20", 40)] });
         await page.locator("#import-file").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: Buffer.from(backup) });
-        await page.waitForFunction(() => /Brought in 1 win\./.test(document.getElementById("wins-note").textContent));
-        assert.equal(await page.evaluate(() => document.activeElement.id), "wins-note");
+        await page.waitForFunction(() => /Brought in 1 win\./.test(document.getElementById("backup-note").textContent));
+        assert.equal(await page.evaluate(() => document.activeElement.id), "backup-note");
       } finally {
         await fresh.context.close();
       }
@@ -3068,8 +3220,8 @@ for (const engine of ENGINES) {
         const { page, log } = next;
         assert.equal(await winRows(page).count(), 2);
         await page.locator("#import-file").setInputFiles({ name: "contest-desk-wins-2026-12-24.json", mimeType: "application/json", buffer: Buffer.from(backup) });
-        await page.waitForFunction(() => /Updated 1 win from the file\./.test(document.getElementById("wins-note").textContent));
-        assert.equal(await text(page, "#wins-note"), "Updated 1 win from the file.");
+        await page.waitForFunction(() => /Updated 1 win from the file\./.test(document.getElementById("backup-note").textContent));
+        assert.equal(await text(page, "#backup-note"), "Updated 1 win from the file.");
         const rows = await winTexts(page);
         const tickets = rows.find((row) => /Concert tickets/.test(row));
         assert.match(tickets, /Dec 17, 2026/, "her corrected date replaced the starter's");
@@ -3086,7 +3238,7 @@ for (const engine of ENGINES) {
       try {
         const { page } = restored;
         await page.locator("#import-file").setInputFiles({ name: "contest-desk-wins-2026-12-24.json", mimeType: "application/json", buffer: Buffer.from(backup) });
-        await page.waitForFunction(() => /Brought in 1 win\./.test(document.getElementById("wins-note").textContent));
+        await page.waitForFunction(() => /Brought in 1 win\./.test(document.getElementById("backup-note").textContent));
         await page.goto(urlFor({ at: QUIET, hash }));
         await page.reload();
         await boardDrawn(page);
@@ -3101,15 +3253,16 @@ for (const engine of ENGINES) {
 
     test("21g. in a Safari tab on an iPhone the desk says the list is safer on the Home Screen, and nowhere else", async () => {
       const standalone = (value) => Object.defineProperty(navigator, "standalone", { configurable: true, value });
-      const words = /You are looking at the desk in Safari\. Safari can clear a saved list after a week without a visit\./;
+      const words = /First, put this page on your Home Screen\. Your wins list is only kept safe there\./;
       const tab = await open(browser, { at: QUIET, init: [standalone, false] });
       try {
         const { page, log } = tab;
         const notices = await text(page, "#notices");
         assert.match(notices, words);
         assert.doesNotMatch(notices, /!/, "no exclamation mark");
+        assert.equal(await text(page, "#notices-after"), "", "nothing is drawn below Today while the desk is quiet");
         const link = page.locator('#notices a[data-jump="setup"]');
-        assert.equal(squash(await link.textContent()), "How to add it");
+        assert.equal(squash(await link.textContent()), "Show me how");
         await setTextSize(page, TEXT_DEFAULT);
         const box = await link.boundingBox();
         assert.ok(box.height >= MIN_TAP, `the link in the notice is ${box.height} px high`);
@@ -3151,7 +3304,7 @@ for (const engine of ENGINES) {
           const notices = await text(computer.page, "#notices");
           assert.doesNotMatch(notices, /Home Screen/, `${why}: a computer has no Home Screen`);
           if (expected) {
-            assert.match(notices, /Safari can clear a saved list after a week without a visit\. Your phone keeps its own list\. To keep this one too, use Export now and then\./, why);
+            assert.match(notices, /Safari can clear a saved list after a week without a visit\. Your phone keeps its own list\. To keep this one too, use Save a copy now and then\./, why);
             await computer.page.locator('#notices a[data-jump="wins"]').click();
             assert.equal(await computer.page.evaluate(() => document.activeElement.id), "wins");
           } else {
@@ -3298,16 +3451,15 @@ for (const engine of ENGINES) {
         assert.equal(await send.isVisible(), false, "folded away until she opens it");
         await page.locator(`${fold} summary`).click();
         const words = await text(page, fold);
-        assert.match(words, /The desk opens in any browser on a Windows PC or a Mac\. The computer shows the schedule, the board and the numbers\. Your wins stay on your phone\./);
+        assert.match(words, /The desk works on a home computer too\. The computer shows the schedule, the board and the numbers\. Your wins stay on your phone\./);
         assert.deepEqual(await page.$$eval(`${fold} ol > li`, (steps) => steps.map((li) => li.textContent.replace(/\s+/g, " ").trim())), [
           "On your phone, tap Send it to my computer, just below these steps.",
-          "Choose Mail and send it to yourself. If a Mac is nearby, AirDrop works too.",
+          "Choose your email and send it to yourself. If a Mac is nearby, AirDrop works too.",
           "On the computer, open that email and click the link.",
-          "Keep it handy. Press Ctrl+D on Windows, or Command+D on a Mac, to bookmark it.",
+          "To find it again, keep that email, or bookmark the page (Ctrl+D on Windows, Command+D on a Mac).",
         ], "her steps, as a numbered list");
         assert.match(words, /Or type this in the bar at the very top of the browser, all small letters, with no www:/);
-        assert.match(words, /The computer keeps its own list of wins, and the two lists do not stay in step, so the phone is the real one\./, "the honest line");
-        assert.match(words, /tap Export on your phone and mail yourself the file, then choose Import on the computer and pick it\./);
+        assert.match(words, /Your wins list lives on your phone\. The computer keeps its own separate list, so add wins on the phone\./, "the honest line");
         assert.doesNotMatch(words, /!/, "no exclamation marks");
         assert.equal(shown, shown.toLowerCase(), "the address really is all small letters");
         assert.doesNotMatch(shown, /www\./);
@@ -3459,8 +3611,8 @@ for (const engine of ENGINES) {
     };
 
     test("24a. an empty list is only called nothing-holding-you-back in the copy that holds her list", async () => {
-      const warm = "No wins are logged yet, so nothing is holding you back.";
-      const here = "No wins are logged here yet. If your list is in the desk on your Home Screen, that is the one to trust.";
+      const warm = "No wins on your list yet.";
+      const here = "No wins on this list yet. If you added wins from the Home Screen icon, open the desk from there to see them.";
       const elsewhere = "No wins are logged on this device. If your list is on your phone, the phone is the one to trust.";
       const cases = [
         ["her iPhone, opened from the Home Screen", {}, true, warm],
@@ -3512,8 +3664,9 @@ for (const engine of ENGINES) {
         await fold.locator("summary").click();
         const steps = await fold.locator("ol > li").evaluateAll((items) => items.map((li) => li.textContent.replace(/\s+/g, " ").trim()));
         assert.equal(steps.length, 5);
-        assert.match(steps[2], /^Scroll down and tap Add to Home Screen\.$/);
-        assert.equal(steps[3], "Leave Open as Web App switched on. With it off, the icon is only a Safari bookmark, and the list is not kept safe.");
+        assert.equal(steps[1], "Tap the Share button, a square with an arrow pointing up. If you do not see it, tap the three dots, then Share.");
+        assert.equal(steps[2], "Scroll down the list and tap Add to Home Screen. If it is not in the list, tap Edit Actions at the bottom and add it.");
+        assert.equal(steps[3], "If you see Open as Web App, leave it switched on.");
         assert.equal(steps[4], "Tap Add.");
         await setTextSize(page, TEXT_LARGEST);
         await page.setViewportSize({ width: 320, height: 844 });
@@ -3585,7 +3738,7 @@ for (const engine of ENGINES) {
     test("14. the personal checkbox is remembered and clears its reminder", async () => {
       const { context, page, log } = await open(browser, { at: QUIET });
       try {
-        assert.match(await text(page, "#today-body"), /Still to do: register for the cash contest/i);
+        assert.match(await text(page, "#today-body"), /Still to do: see how to register for the cash contest\./i);
         const box = page.locator('[data-check="cash"]');
         assert.equal(await box.isChecked(), false);
         // Tap the words, as she would, not the little box.
