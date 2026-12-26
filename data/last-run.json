@@ -1,36 +1,50 @@
 {
-  "ran": "2026-12-25T06:01:33-08:00",
-  "checked": "2026-12-25T06:01:33-08:00",
+  "ran": "2026-12-26T05:53:13-08:00",
+  "checked": "2026-12-26T05:53:13-08:00",
   "stale": [],
   "stations": {
     "now": {
       "ok": true,
-      "checked": "2026-12-25T06:01:33-08:00",
+      "checked": "2026-12-26T05:53:13-08:00",
       "contests": 2,
-      "notes": [],
+      "notes": [
+        "rules PDF not asked for: this station refused one on 2026-12-25, and is not asked again before 2027-01-01"
+      ],
       "rulesRefused": "2026-12-25"
     },
     "knci": {
       "ok": true,
-      "checked": "2026-12-25T06:01:33-08:00",
-      "contests": 3,
-      "notes": [],
+      "checked": "2026-12-26T05:53:13-08:00",
+      "contests": 4,
+      "notes": [
+        "rules PDF not asked for: this station refused one on 2026-12-25, and is not asked again before 2027-01-01"
+      ],
       "rulesRefused": "2026-12-25"
     },
     "mix": {
       "ok": true,
-      "checked": "2026-12-25T06:01:33-08:00",
+      "checked": "2026-12-26T05:53:13-08:00",
       "contests": 2,
-      "notes": [],
+      "notes": [
+        "rules PDF not asked for: this station refused one on 2026-12-25, and is not asked again before 2027-01-01"
+      ],
       "rulesRefused": "2026-12-25"
     }
   },
-  "extraction": [],
+  "extraction": [
+    {
+      "station": "knci",
+      "slug": "play-ajs-afternoon-trainwreck-for-your-chance-to-win-country-in-the-park-tickets",
+      "reason": "new",
+      "status": "not extracted",
+      "problems": []
+    }
+  ],
   "board": {
-    "contests": 6,
+    "contests": 7,
     "confirmed": 5,
     "windows": 2,
     "confirmedWindows": 1,
-    "needsReview": 0
+    "needsReview": 1
   }
 }

@@ -1,3 +1,42 @@
 {
-  "contests": []
+  "contests": [
+    {
+      "station": "knci",
+      "slug": "play-ajs-afternoon-trainwreck-for-your-chance-to-win-country-in-the-park-tickets",
+      "reason": "new",
+      "basis": {
+        "modified": "2026-12-15T15:52:53",
+        "rulesUrl": "https://kncifm.com/wp-content/uploads/sites/6/2026/12/AAT-CITP-Contest-Rules-12.29.pdf",
+        "rulesSha256": null,
+        "textSha256": "3a8ab7cb4f64da729ac674affd2bd872d9ed8b941bf9f5b50268ca0c8769045e",
+        "pageFacts": {
+          "numbers": [
+            "5",
+            "7",
+            "8",
+            "10",
+            "30"
+          ],
+          "phones": [
+            "+18008501051"
+          ],
+          "days": [
+            2,
+            4,
+            5
+          ],
+          "times": [
+            1050
+          ],
+          "notices": [],
+          "months": [
+            5
+          ]
+        }
+      },
+      "page": "data/raw/knci/play-ajs-afternoon-trainwreck-for-your-chance-to-win-country-in-the-park-tickets.page.txt",
+      "rules": null,
+      "write": "data/extracted/knci--play-ajs-afternoon-trainwreck-for-your-chance-to-win-country-in-the-park-tickets.json"
+    }
+  ]
 }

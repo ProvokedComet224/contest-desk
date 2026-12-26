@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "checked": "2026-12-25T06:01:33-08:00",
+  "checked": "2026-12-26T05:53:13-08:00",
   "stale": [],
   "phones": {
     "now": { "name": "Now 100.5", "tel": "+19168661005", "show": "(916) 866-1005", "use": "Call and text line", "text": true },
@@ -153,6 +153,26 @@
       "confidence": "verified",
       "sources": [
         { "fields": ["prize", "steps"], "url": "https://mix96sac.com/contest/mix-movie-club/", "quote": "entering your email below for the chance to win Esquire IMAX tickets" }
+      ]
+    },
+    {
+      "id": "knci-play-ajs-afternoon-trainwreck-for-your-chance-to-w-946a7e38",
+      "group": "sister",
+      "station": "New Country 105.1",
+      "title": "Play AJ’s Afternoon Trainwreck For Your Chance To Win Country In The Park Tickets!",
+      "prize": null,
+      "value": null,
+      "methods": [],
+      "steps": [],
+      "fine": null,
+      "link": "https://kncifm.com/contest/play-ajs-afternoon-trainwreck-for-your-chance-to-win-country-in-the-park-tickets/",
+      "rules": "https://kncifm.com/wp-content/uploads/sites/6/2026/12/AAT-CITP-Contest-Rules-12.29.pdf",
+      "opens": null,
+      "closes": null,
+      "confirmed": false,
+      "confidence": "unconfirmed",
+      "sources": [
+        { "fields": ["title"], "url": "https://kncifm.com/contest/play-ajs-afternoon-trainwreck-for-your-chance-to-win-country-in-the-park-tickets/", "quote": null, "note": "Title and link from the station's contest list. The details have not been read yet." }
       ]
     }
   ],
